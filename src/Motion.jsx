@@ -59,7 +59,7 @@ export function Motion({ cue, time, color, top }) {
   if (['flow','list','compare'].includes(type) && items.length>=2 && items.length<=3 && title.length<=32 && items.every(x=>x.length<=16))
     return <Diagram type={type} title={title} items={items} t={t}/>;
   const big = type === "metric" || type === "title";
-  const metric = title.match(/^(\d+)(.*)$/);
+
   return (
     <div
       style={{
@@ -89,9 +89,7 @@ export function Motion({ cue, time, color, top }) {
           overflowWrap: "anywhere",
         }}
       >
-        {type === "metric" && metric
-          ? Math.round(Number(metric[1]) * ease(t * 1.3)) + metric[2]
-          : title}
+        {title}
       </div>
       {type === "network" && <Network t={t} color={color} />}
       {type === "bars" && (

@@ -1,10 +1,5 @@
 export const sections=['prompt','tokenize','embedding','layers','attention','predict','generate'];
 export function shot(cues,time){
- // Give imported images a readable hold. A newer image can always take over.
- const photo=cues.findLast(c=>c.type==='image'&&c.at<=time);
- if(photo&&time-photo.at<4.4){
-   cues=cues.filter(c=>c.type==='image'||c.at<photo.at||c.at>=photo.at+2);
- }
  const i=cues.findLastIndex(c=>c.at<=time);
  if(i<0)return;
  const cue=cues[i],n=sections.indexOf(cue.type);

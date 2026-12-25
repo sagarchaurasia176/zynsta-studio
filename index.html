@@ -1,6 +1,13 @@
-<!doctype html><html lang="en"><head><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zynsta · Studio</title><link rel="icon" href="data:,"><link rel=stylesheet href="/workspace.css"></head><body>
+<!doctype html><html lang="en"><head><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zynsta Studio</title><link rel="icon" href="data:,"><link rel=stylesheet href="/workspace.css"></head><body>
 <header>
-<div class=brand><svg viewBox="0 0 32 32" fill="currentColor"><path d="M4 3h25l-4 7H0zm4 10h17l-7 6H1zm-1 9h25l-4 7H3z"/></svg>Zynsta</div>
+<div class=brand>
+<svg aria-hidden="true" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+ <rect width="40" height="40" rx="11" fill="#c2f970"/>
+ <path fill="#0a1008" d="M10 9h21v4L17 26h15l-2 5H9v-4l14-13H8z"/>
+ <path fill="#0a1008" d="M9 16.5v7l6-4z"/>
+</svg>
+<span>Zynsta <strong>Studio</strong></span>
+</div>
 <button id=newVideo class=ghost data-icon=folder>Library</button>
 <select id=list aria-label="Project"></select>
 <div class=actions>
@@ -10,9 +17,9 @@
 <a id=download data-icon=download hidden download title="Download last export" aria-label="Download last export"></a>
 <button class=primary id=render data-icon=export>Export MP4</button>
 </div></header>
-<main><nav id=mobileTabs aria-label="Editing panels"><button aria-pressed=true data-target=textPanel>Transcript</button><button aria-pressed=false data-target=settings>Editing tools</button></nav>
-<section id=textPanel>
-<div class=bar><h2 data-icon=text>Transcript</h2><span class=tag>English</span></div>
+<main>
+<section id=textPanel hidden aria-label="Transcript">
+<div class=bar><h2 data-icon=text>Transcript</h2><span class="tag push">English</span><button class=ghost id=closeTranscript aria-label="Close transcript" title="Close transcript (Esc)">×</button></div>
 <div id=lines></div>
 <div class=hint>Click a word to edit or a timestamp to play.</div>
 </section>
@@ -31,7 +38,11 @@
 <div class=group id=audioGroup><h3>Audio &amp; pacing</h3></div>
 <div class=group><small id=model></small></div></div>
 </section></main>
-<footer><div class=transport><button class=ghost id=back data-icon=back aria-label="Back five seconds" title="Back five seconds"></button><button id=play aria-label="Play"></button><button class=ghost id=next data-icon=next aria-label="Forward five seconds" title="Forward five seconds"></button></div>
+<footer><button id=toggleTranscript data-icon=text aria-expanded=false aria-controls=textPanel aria-label="Transcript" title="Transcript"><span>Transcript</span></button>
+<div class=transport><button class=ghost id=back data-icon=back aria-label="Back five seconds" title="Back five seconds"></button><button id=play aria-label="Play"></button><button class=ghost id=next data-icon=next aria-label="Forward five seconds" title="Forward five seconds"></button>
+<select id=speed aria-label="Playback speed" title="Playback speed · preview only">
+<option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option>
+</select></div>
 <small id=clock>00:00 / 00:00</small><div id=wave><canvas aria-hidden=true></canvas><input id=progress type=range min=0 max=1000 value=0 aria-label="Seek"></div>
 <strong role=status id=status>Studio ready</strong></footer>
 <div id=loader hidden role=status aria-live=polite><div id=loadingCard><div class=spinner></div><strong id=task>Opening studio…</strong><div id=meter><div></div></div><small id=elapsed></small></div></div>
@@ -62,6 +73,7 @@
 <strong>Image overlay</strong>
 <div class=row><input type=url id=photoLink placeholder="Direct HTTPS image link" aria-label="Image URL"><button id=photoBrowse>Choose file</button><input id=photoFile type=file accept="image/png,image/jpeg,image/webp" hidden></div>
 <div class=row><input id=photoLabel maxlength=54 aria-label="Image description" placeholder="Describe it for Codex, e.g. GPU chip"><button class=primary id=photoAdd>Add image</button></div>
+<div class=row><input id=photoPhrase maxlength=120 aria-label="Exact spoken phrase" placeholder="Optional · match an exact spoken phrase"></div>
 <small id=photoNote role=status></small>
 </section>
 <div class=row><input id=brief maxlength=400 placeholder="Optional brief, e.g. show a diagram for every process"><button id=ask>Plan with Codex</button></div>
@@ -292,6 +304,6 @@ async function upload(f){
  if(await keepChanges())await run('/upload?name='+encodeURIComponent(f.name),f);
 }
 $('#file').onchange=e=>{upload(e.target.files[0]);e.target.value=''};
-ondragover=e=>e.preventDefault();ondrop=e=>{e.preventDefault();if(!loading&&!panel.open)upload(e.dataTransfer.files[0])};
+ondragover=e=>e.preventDefault();ondrop=e=>{e.preventDefault();if(loading)return;const f=e.dataTransfer.files[0];if(panel.open){if(f)insertPhoto(f)}else if(f)upload(f)};
 
 </script><script src="/motion-ui.js"></script><script src="/player.js"></script><script src="/live.js"></script><script src="/studio.js"></script><script>init();</script></body></html>

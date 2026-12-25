@@ -84,8 +84,8 @@ If you move the repository, edit the path in the `# Zynsta Studio` block of your
 ## Edit a video
 
 1. **Import.** Choose **New video**, select a recording or drop it on the page. Each upload makes a new project. The progress panel shows the current operation. Wait for **Edited preview ready**.
-2. **Correct the transcript.** Click a timestamp to seek and click a word to edit it. Check names and technical terms carefully. Corrections keep the original word timing and leave the recording unchanged.
-3. **Compare versions.** Use the selector over the player to switch between **Original video**, **Edited preview** and saved exports. Use the waveform and playback controls to review cuts.
+2. **Correct the transcript.** Open **Transcript** in the playback bar. Close the drawer with **×** or **Esc** for a larger preview. Click a timestamp to seek and click a word to edit it. Check names and technical terms carefully. Corrections keep the original word timing and leave the recording unchanged.
+3. **Compare versions.** Use the selector over the player to switch between **Original video**, **Edited preview** and saved exports. Use the waveform to review cuts and the **1×** menu to change playback speed from 0.5× to 2×. This only affects viewing. Exports retain their normal speed.
 4. **Adjust the edit.** Use the settings below. Click **Save edits** to reprocess framing, cuts and audio. Save before switching projects or refreshing.
 5. **Review graphics.** Open **Motion editor**, adjust cue times and labels, then choose **Done → Save edits**. Check the first and last scenes, your face position and caption readability.
 6. **Export MP4.** Keep the Mac awake and the server running through rendering and encoding. The dashboard selects the new version and attempts to copy it to Downloads. **Your video is ready** appears before Finder opens with the MP4 selected. Click **Done** immediately to skip Finder. If the copy fails, use **Download MP4**.
@@ -128,18 +128,18 @@ For example, if you describe uploading a video at 12.5 seconds, set the time to 
 | `prompt`, `tokenize`, `embedding`, `layers`, `attention`, `predict`, `generate` | A specific LLM lesson using a sky question. Use these only when the example fits. |
 | `overview`, `typing`, `split`, `pieces`, `stack`, `context`, `odds`, `append`, `loop` | A next-word prediction walkthrough using “The sky is…”. |
 
-General cards usually last up to 4.4 seconds. Connected diagrams can bridge gaps up to 5.5 seconds. Technical scenes can run up to 8 seconds. A later cue can shorten a scene. Title-only cards are suppressed. Use **Restore automatic** to discard the custom plan on the next save. This also removes image cues from the plan.
+General cards usually last up to 4.4 seconds. Connected diagrams can bridge gaps up to 5.5 seconds. Technical scenes can run up to 8 seconds. A later cue can shorten a scene. Title-only cards are suppressed. Use **Restore automatic** to discard the custom plan on the next save. Imported images retain their placement. Remove a photo with its × button.
 
 ### Add a photo or screenshot
 
 1. Pause the original or edited preview at the right moment and open **Motion editor**.
-2. Describe the image first, for example `Processor close-up`. Choose a local file for immediate import, or paste a **direct public HTTPS image URL** and click **Add image**. A web page URL will usually fail.
+2. Describe the image first, for example `Processor close-up`. Enter an optional exact spoken phrase before importing to place it at that phrase. If the phrase is missing or repeated, choose a more precise phrase or clear it to use the paused time. Choose a local file for immediate import, or paste a **direct public HTTPS image URL** and click **Add image**. A web page URL will usually fail.
 3. Use a still JPEG, PNG or WebP up to 10 MiB and 32 megapixels. If the website blocks downloads, use a permitted local copy. The website receives a request from your Mac.
-4. Adjust the source second. The image eases into view above the presenter. Click **Done → Save edits**. The project keeps a resized WebP for future exports even if you remove its card.
+4. Adjust the source second. Click the thumbnail to check the image in the edited preview. User images take priority over diagrams, including when Motion graphics is disabled. Click **Done → Save edits**. The project keeps a resized WebP for future exports even if you remove its card.
 
 ## Optional Codex planning
 
-Use this when you want the agent to interpret the narration and place diagrams or imported images. **Uploading, local transcription, preview and ordinary rendering do not invoke Codex.**
+Use this when you want the agent to interpret the narration and place diagrams around your images. The app checks proposed labels against nearby transcript words and keeps your chosen image times. **Uploading, local transcription, preview and ordinary rendering do not invoke Codex.**
 
 Zynsta looks for the Codex executable bundled with the ChatGPT Mac app first, then for `codex` on the server's PATH. If needed, install the [Codex CLI](https://developers.openai.com/codex/cli/). For the standalone CLI, run these commands in Terminal and follow the sign-in prompts. Skip login if already signed in.
 
@@ -151,7 +151,7 @@ codex login status
 
 Restart Zynsta after changing your PATH. Open **Motion editor**, enter a brief of up to 400 characters and choose **Plan with Codex**. Here’s a sample brief you can adapt.
 
-> Keep the first sentence full-screen. Show a cost comparison when I mention subscriptions. As I describe uploading, animate Upload → Editor → Preview. Use the processor photo when I say GPU. Keep my face in a circle during the diagrams.
+> Keep the first sentence full-screen. Show a cost comparison when I mention subscriptions. As I describe uploading, animate Upload → Editor → Preview. Leave room for my processor photo. Keep my face in a circle during the diagrams.
 
 Confirm the request, review the proposed replacement plan, then choose **Done → Save edits**. Select **Circle** in the presenter control separately. The planner selects existing visual components. It does not generate photos, browse for images or change the recorded audio.
 

@@ -4,13 +4,9 @@ function sourceFrame(frame){
  return 0;
 }
 function editedFrame(frame){
- let offset=0;
- for(const c of activeClips||[]){
-  if(frame<c.from+c.length)return offset+Math.max(0,frame-c.from);
-  offset+=c.length;
- }
- return offset;
+ return draft.outputFrame(activeClips||[],frame);
 }
+let pendingPhoto=null;
 function showLive(){
  if(!timeline||versions.value!=='live')return;
  const opts={...timeline.opts,shape:$('#shape').value,color:$('#color').value,font:$('#font').value};
@@ -19,7 +15,12 @@ function showLive(){
  const words=timeline.words.map((w,i)=>({...w,text:nodes[i]?.textContent??w.text}));
  activeClips=opts.trim?timeline.clips:[{from:0,length:Math.ceil(timeline.duration*30)}];
  const initial=words[1]?.timestamp[0]??words[0]?.timestamp[0]??0;
- draft.show({...timeline,clips:activeClips,words,opts,faces:opts.face?timeline.faces:[],cues:manual?readCards().sort((a,b)=>a.at-b.at):timeline.cues,media:'/media?id='+current+'&file='},Math.round(editedFrame(initial*30+2)));
+ const focus=pendingPhoto;
+ pendingPhoto=null;
+ const marker=focus&&draft.imageTrack(readCards(),activeClips).find(x=>x.cue.items[0]===focus.id&&x.cue.at===focus.at);
+ const frame=marker?marker.start+Math.min(24,Math.floor(marker.length/2)):Math.round(editedFrame(initial*30+2));
+ draft.show({...timeline,clips:activeClips,words,opts,faces:opts.face?timeline.faces:[],cues:manual?readCards().sort((a,b)=>a.at-b.at):timeline.cues,media:'/media?id='+current+'&file='},frame);
+ if(marker)draft.seek(frame,false);
 }
 window.liveTime=(frame,total)=>{
  if(versions.value!=='live')return;
@@ -50,7 +51,7 @@ async function prepareLive(){
 }
 function refreshLive(){
  if(!take)return;
- if(versions.value!=='live'){versions.value='live';playVersion()}else showLive();
+ if(versions.value!=='live'){versions.value='live';playVersion(true)}else showLive();
 }
 $('#motion').addEventListener('close',refreshLive);
 $('main').addEventListener('input',e=>{

@@ -4,18 +4,19 @@ import {shot,storyStep} from './explain.mjs';
 import React from 'react';
 import {Img,Html5Video,Audio,AbsoluteFill,Composition,OffthreadVideo,Series,registerRoot,staticFile,useCurrentFrame} from 'remotion';
 
+import {imageTrack,photoScene} from './overlays.mjs';
 import {Motion} from './Motion';
 import {framing} from './framing.mjs';
 function Photo({src,elapsed,duration}){
   const t=elapsed/duration;
-  const enter=1-Math.pow(1-Math.min(1,elapsed/.48),3);
+  const enter=1-Math.pow(1-Math.min(1,(elapsed+1/30)/Math.min(duration/3,.48)),3);
   return <div style={{position:'absolute',left:68,top:-88,width:944,height:868,
     transform:'translateY('+48*(1-enter)+'px) scale('+(.93+.07*enter)+')',
     opacity:enter,overflow:'hidden',borderRadius:46,background:'#151f30',boxShadow:'0 30px 75px #0008'}}>
     <Img src={src} style={{width:'100%',height:'100%',objectFit:'contain',transform:'scale('+(.92+.08*t)+')'}}/>
   </div>;
 }
-function Scene({words,peaks,duration,opts,from,media,cues=[],faces=[]}){
+function Scene({words,peaks,duration,opts,from,offset,photos,media,cues=[],faces=[]}){
   const time=(useCurrentFrame()+from)/30;
   const i=words.findIndex(({timestamp:[s,e]},n)=>s!=null && time>=s &&
     time<Math.min(words[n+1]?.timestamp[0]??Infinity,(e??s+.35)+.16));
@@ -23,7 +24,8 @@ function Scene({words,peaks,duration,opts,from,media,cues=[],faces=[]}){
   const first=Math.floor(i/4)*4;
   const phrase=group==null?words.slice(first,first+4):words.filter(w=>w.phrase===group);
   const age=time-(words[i]?.timestamp[0]??0);
-  const scene=opts.graphics?shot(cues,time):null;
+  const output=offset+useCurrentFrame();
+  const scene=photoScene(photos,output)??(opts.graphics?shot(cues,time):null);
   const p=scene?.p||0;
   const step=scene?storyStep(scene.cue.type):-1;
   const inset=peaks?0:p;
@@ -58,5 +60,15 @@ function Scene({words,peaks,duration,opts,from,media,cues=[],faces=[]}){
   </AbsoluteFill>;
 }
 export function Edit(props){
-  return <Series>{props.clips.map(c=><Series.Sequence key={c.from} durationInFrames={c.length}><Scene {...props} from={c.from}/></Series.Sequence>)}</Series>;
+  const cues=props.cues||[];
+  const photos=imageTrack(cues,props.clips);
+  const diagrams=cues.filter(c=>c.type!=='image');
+  let offset=0;
+  return <Series>{props.clips.map(c=>{
+    const start=offset;
+    offset+=c.length;
+    return <Series.Sequence key={c.from} durationInFrames={c.length}>
+      <Scene {...props} cues={diagrams} photos={photos} offset={start} from={c.from}/>
+    </Series.Sequence>;
+  })}</Series>;
 }

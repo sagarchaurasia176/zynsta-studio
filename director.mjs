@@ -24,39 +24,21 @@ export function validCues(cues,duration){
     return {at,type,title,items};
   }).sort((a,b)=>a.at-b.at);
 }
-const presets=[
-  [/^(llms?|lmms?|transformers?|attention|neural|gpt|ai)$/,'network','Neural network'],
-  [/^(tokenization|tokens?|tokenize)$/,'tokens','Tokenization',['Text','→','Tokens']],
-  [/^embeddings?$/,'bars','Vector embeddings',['Token','Vector']],
-  [/^rag$/,'flow','Retrieval augmented generation',['Search','Context','Answer']],
-  [/^apis?$/,'flow','API request',['Client','Server','Response']],
-  [/^docker$/,'list','Inside a container',['Application','Dependencies','Runtime']],
-  [/^(code|coding|python|javascript|typescript|sql)$/,'terminal','Code'],
-  [/^(database|databases)$/,'flow','Database query',['Query','Database','Results']],
-  [/^(codex|chatgpt|claude|ollama|github|remotion|linkedin|whisper)$/,'title',''],
-  [/^(versus|vs)$/,'compare','Comparison'],
-  [/^\d+(\.\d+)?(%|x|k|m)?$/,'metric',''],
+// Use these terms to recognize concepts, never to fill in missing steps.
+const topics=[
+ [/^(llms?|transformers?|attention|neural|gpt|ai)$/,'network'],
+ [/^embeddings?$/,'bars'],
+ [/^(upload|import|download|publish|deploy|export|edit|render|transcrib|tokeniz|process|trim|build|save|solve|fix)/,'flow'],
+ [/^(api|agent|video|file|audio|token|server|instruction|rule|caption|subtitle|script|tool|cost|database|model|user|image|clip|problem|product|step|result|payment|fee|service|client|response|request|solution|word|layer|piece|chunk)s?$/,'list'],
+ [/^(hosting|dashboard|storage|ssd|computer|code|codebase|python|javascript|typescript|sql|docker|rag|paying|spending|pricing|money|subscription|preview|prompt|brief|text|input|output|software|hardware|system|context|search|process|cloud|local|codex|chatgpt|claude|ollama|github|remotion|linkedin|whisper)$/,'list'],
 ];
-// Prefer a narrated action or relationship over an isolated technology name.
-const ideas=[
- [/^upload\w* .{0,32}(video|clip|file)\b/,'flow','Import',['File','Upload','Dashboard']],
- [/^(video edit|edit\w* .{0,18}(video|clip))/,'flow','Video editing',['Footage','Edit','Preview']],
- [/^(instruction|rules|brief)\w*\b/,'flow','Instructions',['Brief','Agent','Action']],
- [/^(ai )?agents?\b/,'flow','Agent workflow',['Task','Agent','Result']],
- [/^(servers?|hosting)\b/,'flow','Hosting',['Request','Server','Response']],
- [/^(paying|spending|costs?|pricing|fees?|subscription)\b/,'flow','Service costs',['Service','Bill','Payment']],
- [/^(ssd|storage|hard drive)\b/,'flow','Storage',['Files','Drive']],
- [/^(code ?base|project files)\b/,'list','Project structure',['Source code','Project files']],
- [/^(transcri|subtitl|caption)/,'flow','Speech to text',['Speech','Text','Captions']],
- [/^(deploy|publish)/,'flow','Release',['Build','Publish']],
- [/^(downloading|download|export)/,'flow','Output',['Project','Export','File']],
- [/^(solve|solving|fix)\b.{0,36}problem/,'flow','Problem solving',['Problem','Options','Solution']],
-];
+const topic=word=>topics.find(([re])=>re.test(word.toLowerCase()))?.[1];
 export function autoCues(words){
   const cues=[];
   const text=words.map(w=>w.text.trim()).join(' ');
   const matches=[/ask.*chatgpt|enter a prompt/i,/tokeniz|called tokens/i,/embeddi/i,/transformer layers?/i,/attention mechanism|self.attention/i,/probabilities|next.token prediction/i,/process repeats|generat.*response/i];
-  if(matches.filter(re=>re.test(text)).length>=3){
+  const sky=/\bsky\b.{0,30}\bblue\b/i.test(text);
+  if(sky&&matches.filter(re=>re.test(text)).length>=3){
     let last=-1;
     for(let k=0;k<words.length;k++){
       const phrase=words.slice(k,k+5).map(w=>w.text.trim()).join(' ');
@@ -69,7 +51,7 @@ export function autoCues(words){
     return cues;
   }
   // A conversational walkthrough can describe tokenization without naming it.
-  if(/\b(?:llms?|lmms?|language models?)\b/i.test(text)&&/\b(?:tokens?|pieces?|chunks?)\b/i.test(text)&&/next (word|token)/i.test(text)){
+  if(sky&&/\b(?:llms?|lmms?|language models?)\b/i.test(text)&&/\b(?:tokens?|pieces?|chunks?)\b/i.test(text)&&/next (word|token)/i.test(text)){
     const key=words.map(w=>w.text.trim().toLowerCase().replace(/[^a-z ]/g,''));
     const locate=(re,after=0)=>words.find((w,i)=>w.timestamp[0]>=after&&re.test(key.slice(i,i+3).join(' ')))?.timestamp[0];
     const add=(at,type)=>{
@@ -91,30 +73,36 @@ export function autoCues(words){
     if(cues.length>=3)return cues;
     cues.length=0;
   }
-  const clean=i=>words[i]?.text.trim().replace(/^[^\w]+|[,.!?;:]+$/g,'')||'';
-  const tokens=words.map((_,i)=>clean(i).toLowerCase());
-  const seen=new Map();
-  words.forEach((w,i)=>{
-    const at=w.timestamp[0],key=clean(i);
-    if(!Number.isFinite(at)||at<(cues.at(-1)?.at??-5)+4.2||key.length>30)return;
-    const phrase=tokens.slice(i,i+8).join(' ');
-    const idea=ideas.find(([re])=>re.test(phrase));
-    if(idea){
-      const [,type,title,items]=idea;
-      if(at-(seen.get(title)??-Infinity)<16)return;
-      seen.set(title,at);
-      cues.push({at,type,title,items});
-      return;
+  const clean=words.map(w=>w.text.trim().replace(/^[("“]+|[,.!?;:”)]+$/g,''));
+  let last=-Infinity;
+  for(let i=0;i<words.length;i++){
+    const at=words[i].timestamp[0],key=clean[i];
+    if(!Number.isFinite(at)||at-last<4.2)continue;
+    const context=clean.slice(Math.max(0,i-4),i+6).join(' ');
+    if(/\b(no|never|not|without|avoid|cannot|maybe|might|could)\b|n['’]t\b/i.test(context))continue;
+    if(/^\d{1,3}%$/.test(key)&&Number(key.slice(0,-1))<=100){
+      cues.push({at,type:'metric',title:key,items:[]});last=at;continue;
     }
-    const rule=presets.find(([re])=>re.test(key.toLowerCase()));
-    if(!rule||rule[1]==='title')return;
-    const [,type,name,parts]=rule;
-    let items=parts||[],title=name||key;
-    if(type==='network')title=/^llms?$/i.test(key)?'Large language model':key;
-    if(type==='terminal')title=key;
-    if(type==='compare')items=[clean(i-1),clean(i+1)];
-    if(type==='metric'&&/^percent$/i.test(clean(i+1)))title+='%';
-    cues.push({at,type,title,items});
-  });
-  return cues.filter(c=>c.type!=='title');
+    const style=topic(key);
+    if(!style)continue;
+    // Stay inside one spoken sentence. Never invent dashboard steps, prices,
+    // implementation details or a specific example from a lone keyword.
+    const items=[];
+    let sequence=false;
+    for(let j=i;j<words.length&&j<i+18;j++){
+      const start=words[j].timestamp[0];
+      if(!Number.isFinite(start)||start-at>5)break;
+      if(/^(then|next|finally)$/i.test(clean[j]))sequence=true;
+      if(topic(clean[j])&&clean[j].length<=16&&!items.some(x=>x.toLowerCase()===clean[j].toLowerCase()))items.push(clean[j]);
+      if(items.length===3||/[.!?]$/.test(words[j].text.trim()))break;
+    }
+    if(items.length>=2){
+      const type=sequence?'flow':'list';
+      cues.push({at,type,title:'',items});
+    }else if(style==='network'||style==='bars'){
+      cues.push({at,type:style,title:key,items:[]});
+    }else continue;
+    last=at;
+  }
+  return cues;
 }

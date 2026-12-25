@@ -8,7 +8,7 @@ console.log('Timeline checks passed');
 import {autoCues,validCues} from './director.mjs';
 import {framing} from './src/framing.mjs';
 const words=['LLMs','API','Docker','12%'].map((text,i)=>({text,timestamp:[i*3,i*3+1]}));
-assert.deepEqual(autoCues(words).map(c=>c.type),['network','list']);
+assert.deepEqual(autoCues(words).map(c=>c.type),['list','metric']);
 assert.throws(()=>validCues([{at:0,type:'script',title:'x'}],1));
 assert.equal(framing([],0,1).transform,'scale(1)');
 const right=framing([[0,.7,.45,.1,.2,16/9]],0,1);
@@ -18,8 +18,9 @@ import {suggest} from './suggest.mjs';
 import {writeFileSync,mkdirSync} from 'node:fs';
 mkdirSync('.cache',{recursive:true});
 const sample=[{at:2,type:'flow',title:'API',items:['Client','Server']}];
-const result=await suggest(words,12,'Keep it simple',async(bin,args,{cwd},prompt)=>{
-  assert.ok(prompt.includes('LLMs'));
+const speech=['API','Client','Server'].map((text,i)=>({text,timestamp:[i+2,i+2.5]}));
+const result=await suggest(speech,12,'Keep it simple',async(bin,args,{cwd},prompt)=>{
+  assert.ok(prompt.includes('Client'));
   assert.ok(args.includes('read-only'));
   assert.equal(args.at(-1),'-');
   writeFileSync(cwd+'/plan.json',JSON.stringify({cues:sample}));
@@ -27,7 +28,7 @@ const result=await suggest(words,12,'Keep it simple',async(bin,args,{cwd},prompt
 assert.deepEqual(result,sample);
 console.log('Mock planning handoff passed');
 import {shot} from './src/explain.mjs';
-const casual=['LMM','type','divides','piece','model','next','word','predictor'].map((text,i)=>({text,timestamp:[3*i,3*i+1]}));
+const casual=['LMM','type','sky','blue','divides','piece','model','next','word','predictor'].map((text,i)=>({text,timestamp:[3*i,3*i+1]}));
 const planned=autoCues(casual);
 assert.ok(planned.some(c=>c.type==='split'));
 assert.ok(planned.some(c=>c.type==='odds'));
@@ -35,13 +36,13 @@ assert.equal(shot(planned,3).p,1);
 console.log('Conversational cues and continuous presenter layout passed');
 
 const photo={at:1,type:'image',title:'Processor',items:['0123456789abcdefabcd']};
-assert.equal(shot([photo,{...sample[0],at:1.1}],2).cue.type,'image');
+
 assert.equal(shot([photo],6),undefined);
 const withPhoto=await suggest(words,12,'Place processor on mention',async(bin,args,{cwd},prompt)=>{
   assert.ok(prompt.includes('Processor'));
   writeFileSync(cwd+'/plan.json',JSON.stringify({cues:[{...photo,at:5},...sample]}));
 },[photo]);
-assert.deepEqual(withPhoto,[...sample,{...photo,at:5}]);
+assert.deepEqual(withPhoto,[photo]);
 const {download}=await import('./images.mjs');
 await assert.rejects(download('https://127.0.0.1/a.png'),/blocked/);
 await assert.rejects(download('http://example.com/a.png'),/HTTPS/);
@@ -49,8 +50,26 @@ console.log('Image timing, mock planning and URL safeguards passed');
 
 const narration=['paying','for','servers','upload','a','video','instructions','guide','edits','solve','this','problem'];
 const sequence=autoCues(narration.map((text,i)=>({text,timestamp:[i*1.6,i*1.6+1]})));
-assert.deepEqual(sequence.map(c=>c.title),['Service costs','Import','Instructions','Problem solving']);
+assert.deepEqual(sequence.map(c=>c.items[0]),['paying','upload','instructions','solve']);
+assert.ok(sequence.every(c=>c.items.every(x=>narration.includes(x))));
 assert.equal(shot(sequence,4.65).p,1);
 assert.equal(shot(sequence,4.81).p,1);
 assert.equal(shot(sequence,21),undefined);
 console.log('Narrated actions and connected diagram transitions passed');
+
+import {grounded} from './suggest.mjs';
+import {imageTrack,photoScene,matchPhrase} from './src/overlays.mjs';
+assert.ok(grounded(sample[0],speech));
+assert.ok(!grounded({...sample[0],items:['Client','Server','Profit']},speech));
+assert.ok(!grounded({...sample[0],items:['Server','Client']},speech));
+assert.ok(!grounded({...sample[0],type:'metric',title:'99%'},speech));
+assert.ok(!grounded({...sample[0],at:9},speech));
+assert.deepEqual(matchPhrase(speech,'client SERVER!'),[3]);
+assert.deepEqual(matchPhrase(speech,'made up'),[]);
+assert.deepEqual(matchPhrase([...speech,...speech],'server'),[4,4]);
+const photos=imageTrack([{...photo,at:2}],[{from:0,length:30},{from:180,length:150}]);
+assert.equal(photos[0].start,30);
+assert.equal(photoScene(photos,100).cue.type,'image');
+assert.equal(photoScene(photos,162),undefined);
+assert.ok(!autoCues(casual.filter(w=>w.text!=='sky')).some(c=>c.type==='odds'));
+console.log('Spoken phrase matching, grounding and photo timing after cuts passed');

@@ -1,3 +1,5 @@
+document.querySelector('link[rel="icon"]').href='data:image/svg+xml,'+
+ encodeURIComponent(document.querySelector('.brand svg').outerHTML);
 const glyphs={
  expand:'M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5',
  volume:'M3 9h4l5-4v14l-5-4H3z M16 9q3 3 0 6 M19 6q6 6 0 12',
@@ -101,12 +103,36 @@ function resetSound(){sound(false)}
 $('#mute').onclick=()=>sound(!muted);
 $('#expand').onclick=()=>isLive()?draft.fullscreen():video.requestFullscreen();
 $('#source').onvolumechange=()=>{if(!isLive()&&muted!==video.muted)sound(video.muted)};
-for(const button of document.querySelectorAll('#mobileTabs button')){
- button.onclick=()=>{
-  for(const tab of document.querySelectorAll('#mobileTabs button'))tab.setAttribute('aria-pressed',String(tab===button));
-  $('main').classList.toggle('tools',button.dataset.target==='settings');
- };
+const speed=$('#speed');
+function setSpeed(rate){
+ video.defaultPlaybackRate=rate;
+ if(video.playbackRate!==rate)video.playbackRate=rate;
+ draft.speed(rate);
 }
+speed.onchange=()=>setSpeed(Number(speed.value));
+video.onratechange=()=>{
+ if(isLive()||video.playbackRate===Number(speed.value))return;
+ const rate=video.playbackRate;
+ if(![...speed.options].some(o=>Number(o.value)===rate))speed.add(new Option(rate+'×',rate));
+ speed.value=String(rate);
+ setSpeed(rate);
+};
+
+const transcript=$('#textPanel'),drawerButton=$('#toggleTranscript');
+function showTranscript(open){
+ transcript.hidden=!open;
+ drawerButton.setAttribute('aria-expanded',String(open));
+ if(open){
+  const active=$('#lines .on');
+  if(active)$('#lines').scrollTop=active.offsetTop-$('#lines').offsetTop-$('#lines').clientHeight*.35;
+  $('#closeTranscript').focus({preventScroll:true});
+ }else drawerButton.focus({preventScroll:true});
+}
+drawerButton.onclick=()=>showTranscript(transcript.hidden);
+$('#closeTranscript').onclick=()=>showTranscript(false);
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!transcript.hidden&&!$('dialog[open]')&&!document.fullscreenElement&&!loading)showTranscript(false);
+});
 
 function showExportReady({id,file,saved}){
  const dialog=$('#exportReady'),info=$('#readyInfo'),reveal=$('#revealReady'),save=$('#saveReady');

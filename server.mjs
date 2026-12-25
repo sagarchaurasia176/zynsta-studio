@@ -131,7 +131,8 @@ const server=createServer(async(req,res)=>{
       const manual=existsSync(dir+'/motion.json');
       const timeline=existsSync(dir+'/timeline.json')?read(dir+'/timeline.json'):null;
       const waveform=audioPeaks(dir);
-      return send({waveform,outputs,manual,cues:manual?read(dir+'/motion.json'):autoCues(words),warning:timeline?.warning||'',model:info.model,duration:info.duration,words:read(dir+'/transcript.json').chunks,settings:{...defaults,...(existsSync(dir+'/settings.json')?read(dir+'/settings.json'):{})}});
+      const automatic=autoCues(words);
+      return send({automatic,clips:timeline?.clips,waveform,outputs,manual,cues:manual?read(dir+'/motion.json'):automatic,warning:timeline?.warning||'',model:info.model,duration:info.duration,words:read(dir+'/transcript.json').chunks,settings:{...defaults,...(existsSync(dir+'/settings.json')?read(dir+'/settings.json'):{})}});
     }
     if(route==='/reveal'&&req.method==='POST'){
       const file=url.searchParams.get('file');
