@@ -84,9 +84,9 @@ If you move the repository, edit the path in the `# Zynsta Studio` block of your
 ## Edit a video
 
 1. **Import.** Choose **New video**, select a recording or drop it on the page. Each upload makes a new project. The progress panel shows the current operation. Wait for **Edited preview ready**.
-2. **Correct the transcript.** Open **Transcript** in the playback bar. Close the drawer with **×** or **Esc** for a larger preview. Click a timestamp to seek and click a word to edit it. Check names and technical terms carefully. Corrections keep the original word timing and leave the recording unchanged.
-3. **Compare versions.** Use the selector over the player to switch between **Original video**, **Edited preview** and saved exports. Use the waveform to review cuts and the **1×** menu to change playback speed from 0.5× to 2×. This only affects viewing. Exports retain their normal speed.
-4. **Adjust the edit.** Use the settings below. Click **Save edits** to reprocess framing, cuts and audio. Save before switching projects or refreshing.
+2. **Correct the transcript.** Open **Transcript** in the playback bar. Search for a phrase and press Return to play the first matching line. Close the drawer with **×** or **Esc** for a larger preview. Click a timestamp to seek and click a word to edit it. Check names and technical terms carefully. Corrections keep the original word timing and leave the recording unchanged.
+3. **Compare versions.** Use the selector over the player to switch between **Original video**, **Edited preview** and saved exports. Hover over the waveform to see a timestamp. Use the waveform to review cuts and the **1×** menu to change playback speed from 0.5× to 2×. This only affects viewing. Exports retain their normal speed.
+4. **Adjust the edit.** Click section headings to collapse controls. Use a caption color preset or open the custom picker. Click **Save edits** to reprocess framing, cuts and audio. Save before switching projects or refreshing. Use Command+S to save, Space to play or pause, and the left and right arrow keys to skip five seconds when the page has focus.
 5. **Review graphics.** Open **Motion editor**, adjust cue times and labels, then choose **Done → Save edits**. Check the first and last scenes, your face position and caption readability.
 6. **Export MP4.** Keep the Mac awake and the server running through rendering and encoding. The dashboard selects the new version and attempts to copy it to Downloads. **Your video is ready** appears before Finder opens with the MP4 selected. Click **Done** immediately to skip Finder. If the copy fails, use **Download MP4**.
 7. **Publish manually.** Review the exported file with sound and upload it yourself. Zynsta does not post to LinkedIn or add a watermark. Use footage and images you have permission to publish. Re-encoding may change metadata, and the app cannot guarantee how a platform will label a video.
@@ -132,8 +132,8 @@ General cards usually last up to 4.4 seconds. Connected diagrams can bridge gaps
 
 ### Add a photo or screenshot
 
-1. Pause the original or edited preview at the right moment and open **Motion editor**.
-2. Describe the image first, for example `Processor close-up`. Enter an optional exact spoken phrase before importing to place it at that phrase. If the phrase is missing or repeated, choose a more precise phrase or clear it to use the paused time. Choose a local file for immediate import, or paste a **direct public HTTPS image URL** and click **Add image**. A web page URL will usually fail.
+1. Pause the original or edited preview at the right moment. Click the image button beside **Motion editor**.
+2. Describe the image first, for example `Processor close-up`. Enter an optional exact spoken phrase before importing to place it at that phrase. If the phrase is missing or repeated, choose a more precise phrase or clear it to use the paused time. Choose a local file for immediate import, or paste a **direct public HTTPS image URL** and click **Add link**. A web page URL will usually fail.
 3. Use a still JPEG, PNG or WebP up to 10 MiB and 32 megapixels. If the website blocks downloads, use a permitted local copy. The website receives a request from your Mac.
 4. Adjust the source second. Click the thumbnail to check the image in the edited preview. User images take priority over diagrams, including when Motion graphics is disabled. Click **Done → Save edits**. The project keeps a resized WebP for future exports even if you remove its card.
 
