@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {lstatSync,readFileSync,readdirSync,renameSync,writeFileSync} from 'node:fs';
+import {lstatSync,readFileSync,readdirSync,renameSync,writeFileSync,rmSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 
 export function stamp(path){
@@ -12,8 +12,16 @@ export function cached(file){
 }
 export function remember(path,data){
  const temp=path+'.'+randomUUID()+'.tmp';
- writeFileSync(temp,JSON.stringify(data));
- renameSync(temp,path);
+ // Replace only after a complete write on the same volume.
+ try{
+  writeFileSync(temp,JSON.stringify(data),{flag:'wx'});
+  renameSync(temp,path);
+ }catch(error){
+  if(error.code!=='EEXIST'){
+   try{rmSync(temp,{force:true})}catch{}
+  }
+  throw error;
+ }
 }
 export function renderKey(dir,timeline){
  // Cover artwork can be changed by remuxing, without redrawing the frames.

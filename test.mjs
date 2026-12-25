@@ -134,3 +134,17 @@ for(const [ratio,width,height] of [['9:16',1080,1920],['4:5',1080,1350],['1:1',1
 }
 assert.deepEqual(canvasSize('invalid'),canvasSize('9:16'));
 assert.equal(canvasSize().ratio,'9:16');
+
+// A failed save must leave the previous file usable and remove its scratch file.
+import {readdirSync} from 'node:fs';
+const saveTest=mkdtempSync('.cache/save-test-');
+try{
+ const path=saveTest+'/settings.json';
+ remember(path,{aspect:'1:1'});
+ assert.throws(()=>remember(path,{invalid:1n}));
+ assert.deepEqual(JSON.parse(readFileSync(path)),{aspect:'1:1'});
+ mkdirSync(saveTest+'/blocked');
+ assert.throws(()=>remember(saveTest+'/blocked',{test:true}));
+ assert.deepEqual(readdirSync(saveTest).sort(),['blocked','settings.json']);
+ console.log('Interrupted save protection passed');
+}finally{rmSync(saveTest,{recursive:true,force:true})}

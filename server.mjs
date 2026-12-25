@@ -1,3 +1,4 @@
+import {remember as save} from './render-cache.mjs';
 import {canvasSize} from './src/render-timing.mjs';
 import {thumbnail} from './thumbnail.mjs';
 import {previewRemoval,confirmRemoval} from './trash.mjs';
@@ -9,9 +10,10 @@ import {autoCues,validCues} from './director.mjs';
 import {suggest} from './suggest.mjs';
 import {unlinkSync,mkdirSync} from 'node:fs';
 mkdirSync('input',{recursive:true});
+mkdirSync('projects',{recursive:true});
 mkdirSync('.cache',{recursive:true});
 import {createServer} from 'node:http';
-import {createReadStream,existsSync,readFileSync,readdirSync,statSync,writeFileSync} from 'node:fs';
+import {createReadStream,existsSync,readFileSync,readdirSync,statSync,lstatSync} from 'node:fs';
 import {receive,supported,formats} from './import.mjs';
 import {spawn} from 'node:child_process';
 import {basename,extname,resolve} from 'node:path';
@@ -21,9 +23,21 @@ import {defaults} from './timeline.mjs';
 import {importImage} from './images.mjs';
 const host='127.0.0.1:4317';
 const read=p=>JSON.parse(readFileSync(p,'utf8'));
-const save=(p,obj)=>writeFileSync(p,JSON.stringify(obj,null,2));
-const takes=()=>readdirSync('projects').filter(id=>/^take-\w+$/.test(id)&&existsSync('projects/'+id+'/review.json'))
-  .sort((a,b)=>statSync('projects/'+b+'/review.json').mtimeMs-statSync('projects/'+a+'/review.json').mtimeMs);
+// Byte-range requests must not enumerate or sort the entire library.
+function projectReview(id){
+  if(typeof id!=='string'||!/^take-\w+$/.test(id))return;
+  const folder='projects/'+id;
+  if(!lstatSync(folder,{throwIfNoEntry:false})?.isDirectory())return;
+  const review=lstatSync(folder+'/review.json',{throwIfNoEntry:false});
+  return review?.isFile()?review:undefined;
+}
+function projectIndex(){
+  return readdirSync('projects').flatMap(id=>{
+    const review=projectReview(id);
+    return review?[{id,created:review.mtimeMs}]:[];
+  }).sort((a,b)=>b.created-a.created);
+}
+const takes=()=>projectIndex().map(entry=>entry.id);
 let job={busy:false};
 function processingError(label,detail){
   if(/ENOSPC|No space left/i.test(detail))return 'The drive is full. Free space and try again.';
@@ -112,14 +126,14 @@ const server=createServer(async(req,res)=>{
     if(route==='/motion-ui.js')return res.writeHead(200,{'Content-Type':'text/javascript'}).end(readFileSync('motion-ui.js'));
     if(route==='/demo')return stream(req,res,'docs/motion.mp4');
     if(route==='/job')return send(job);
-    if(route==='/list')return send(takes().map(id=>{
+    if(route==='/list')return send(projectIndex().map(({id,created})=>{
       const folder=resolve('projects',id);
       const {source,duration}=read(folder+'/review.json');
       const name=basename(source).replace(/^[0-9a-f]{8}-/,'');
-      return {id,name,duration,folder,source,created:statSync(folder+'/review.json').mtimeMs,
+      return {id,name,duration,folder,source,created,
         exports:readdirSync(folder).filter(f=>/^preview-[a-f0-9]+\.mp4$/.test(f)).length};
     }));
-    if(!['/upload','/choose'].includes(route)&&!takes().includes(id))return res.writeHead(404).end();
+    if(!['/upload','/choose'].includes(route)&&!projectReview(id))return res.writeHead(404).end();
     if(route==='/image'&&req.method==='POST'){
       if(job.busy)return send({error:'Wait for processing to finish.'});
       job.busy=true;
