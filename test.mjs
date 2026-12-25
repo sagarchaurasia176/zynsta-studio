@@ -148,3 +148,48 @@ try{
  assert.deepEqual(readdirSync(saveTest).sort(),['blocked','settings.json']);
  console.log('Interrupted save protection passed');
 }finally{rmSync(saveTest,{recursive:true,force:true})}
+
+// Exercise permanent deletion only inside a disposable project and fake HOME.
+import {previewRemoval,confirmRemoval} from './trash.mjs';
+import {existsSync,symlinkSync} from 'node:fs';
+{
+ const cwd=process.cwd(),home=process.env.HOME;
+ const temp=mkdtempSync(cwd+'/.cache/delete-test-');
+ try{
+  process.chdir(temp);
+  process.env.HOME=process.cwd();
+  const id='take-test',ids=[id],folder='projects/'+id;
+  const file='preview-1234abcd.mp4',copy='Downloads/Zynsta-1234abcd.mp4';
+  const source=process.cwd()+'/input/abcd1234-source.mov';
+  for(const dir of [folder+'/media','Downloads','input'])mkdirSync(dir,{recursive:true});
+  writeFileSync(source,'import');
+  writeFileSync(folder+'/review.json',JSON.stringify({source}));
+  writeFileSync('projects/latest',folder);
+  writeFileSync(folder+'/'+file,'sample');
+  writeFileSync(copy,'sample');
+  assert.throws(()=>previewRemoval(id,'../outside',ids));
+  const plan=previewRemoval(id,file,ids);
+  assert.equal(plan.extra.length,1);
+  assert.ok(existsSync(folder+'/'+file));
+  confirmRemoval(id,{token:plan.token,selected:[]},ids);
+  assert.ok(!existsSync(folder+'/'+file)&&existsSync(copy)&&existsSync(source));
+  assert.throws(()=>confirmRemoval(id,{token:plan.token,selected:[]},ids));
+  writeFileSync(folder+'/'+file,'sample');
+  const stale=previewRemoval(id,file,ids);
+  writeFileSync(folder+'/'+file,'changed');
+  assert.throws(()=>confirmRemoval(id,{token:stale.token,selected:[0]},ids));
+  writeFileSync(folder+'/'+file,'sample');
+  writeFileSync('outside','preserve');
+  symlinkSync(process.cwd()+'/outside',folder+'/media/link');
+  const project=previewRemoval(id,null,ids);
+  assert.equal(project.extra.length,2);
+  confirmRemoval(id,{token:project.token,selected:[0,1]},ids);
+  for(const p of [source,folder,copy,'projects/latest'])assert.ok(!existsSync(p));
+  assert.ok(existsSync('outside'));
+  console.log('Permanent removal, optional copies, changed files and link isolation passed');
+ }finally{
+  process.chdir(cwd);
+  if(home===undefined)delete process.env.HOME;else process.env.HOME=home;
+  rmSync(temp,{recursive:true,force:true});
+ }
+}

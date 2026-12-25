@@ -87,7 +87,7 @@
 <h2 id=trashTitle></h2><p id=trashSummary></p>
 <div id=trashFiles></div><div id=trashOptions></div>
 <p id=trashNotice></p><p id=trashError role=alert></p>
-<div class=row><button class=push id=trashCancel>Cancel</button><button id=trashConfirm disabled>Move to Trash</button></div>
+<div class=row><button class=push id=trashCancel autofocus>Cancel</button><button id=trashConfirm disabled>Delete permanently</button></div>
 </dialog>
 <dialog id=library>
 <div class=row><h2>Video projects</h2><button class=push id=closeLibrary>Close</button></div>
@@ -319,7 +319,7 @@ async function switchTo(id){
 list.onchange=()=>switchTo(list.value);
 const trashDialog=$('#trashDialog');
 const trashRequest=async(id,data)=>{
- const r=await fetch('/trash?id='+encodeURIComponent(id),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ const r=await fetch('/delete-permanently?id='+encodeURIComponent(id),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
  if(!r.ok)throw Error('Project unavailable. Refresh the studio.');
  const result=await r.json();
  if(result.error)throw Error(result.error);
@@ -327,19 +327,21 @@ const trashRequest=async(id,data)=>{
 };
 $('#deleteExport').onclick=()=>reviewTrash(current,versions.value);
 $('#trashCancel').onclick=()=>trashDialog.close();
+let deletionReview=0;
 async function reviewTrash(id,file){
+ const review=++deletionReview;
  video.pause();draft.pause();
  const project=file===null,confirmButton=$('#trashConfirm');
  confirmButton.disabled=true;
- $('#trashTitle').textContent=project?'Delete project?':'Delete this export?';
+ $('#trashTitle').textContent=project?'Permanently delete project?':'Permanently delete this export?';
  $('#trashSummary').textContent='Checking local files…';
  for(const key of ['trashFiles','trashOptions','trashError','trashNotice'])$('#'+key).replaceChildren();
  trashDialog.showModal();
  try{
   trashDialog.classList.add('working');
   const plan=await trashRequest(id,{file});
-  if(!trashDialog.open)return;
-  $('#trashSummary').textContent=project?plan.name+' — the project folder, working media, transcripts, settings and all '+plan.outputs.length+' exports will move to Trash.'+(dirty&&id===current?' Unsaved edits will be lost.':''):'Only this MP4 will move to Trash. Your project and other exports stay available.';
+  if(!trashDialog.open||review!==deletionReview)return;
+  $('#trashSummary').textContent=project?plan.name+' — the project folder, working media, transcripts, settings and all '+plan.outputs.length+' exports will be permanently deleted.'+(dirty&&id===current?' Unsaved edits will be lost.':''):'Only this MP4 will be permanently deleted. Your project and other exports stay available.';
   $('#trashFiles').textContent=[plan.target,...(project?plan.outputs:[])].join(' · ');
   plan.extra.forEach((e,i)=>{
     const label=document.createElement('label'),box=document.createElement('input');
@@ -347,7 +349,7 @@ async function reviewTrash(id,file){
     label.append(box,document.createTextNode('Also remove '+e.kind+' — '+e.path));
     $('#trashOptions').append(label);
   });
-  $('#trashNotice').textContent=plan.note+' Files can be recovered from Mac Trash until you empty it. Unselected copies stay on disk.';
+  $('#trashNotice').textContent=plan.note+' This bypasses Trash and cannot be undone. Unselected copies stay on disk.';
   confirmButton.disabled=false;
   confirmButton.onclick=async()=>{
     confirmButton.disabled=true;
@@ -365,10 +367,10 @@ async function reviewTrash(id,file){
           playVersion(true);
         }
       }
-      statusText(result.kept.length?'Moved to Trash. Could not move '+result.kept.join(', '):'Moved to Mac Trash');
+      statusText(['Permanently deleted.',result.kept.length?'Could not delete '+result.kept.join(', '):'',result.warning].filter(Boolean).join(' '),!!(result.kept.length||result.warning));
     }catch(e){$('#trashError').textContent=e.message}
   };
- }catch(e){$('#trashSummary').textContent='';$('#trashError').textContent=e.message}finally{trashDialog.classList.remove('working')}
+ }catch(e){if(review===deletionReview){$('#trashSummary').textContent='';$('#trashError').textContent=e.message}}finally{if(review===deletionReview)trashDialog.classList.remove('working')}
 }
 $('#newVideo').onclick=()=>{draft.pause();video.pause();library.showModal()};
 $('#closeLibrary').onclick=()=>library.close();

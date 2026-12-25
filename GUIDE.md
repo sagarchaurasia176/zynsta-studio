@@ -15,7 +15,7 @@ Turn a short English talking-head recording into a **video for LinkedIn** on an 
 | Component | What to install or check |
 | --- | --- |
 | Computer | Apple Silicon Mac. The media tools use macOS ARM64 binaries. Windows, Linux, Intel Macs and Docker are outside the current setup. |
-| Development tools | Git and Apple's Command Line Tools, including the Swift compiler for face tracking and Trash operations. |
+| Development tools | Git and Apple's Command Line Tools, including the Swift compiler for face tracking. |
 | JavaScript | [Node.js](https://nodejs.org/en/download) 26 for macOS ARM64 with npm. Development versions were Node 26.15.1 and npm 11.21.3. |
 | Browser | Install [Google Chrome](https://www.google.com/chrome/) in `/Applications`. The export command uses that exact location. |
 | Disk | Allow about 1 GB for installed packages plus about 77 MB for the speech model, based on the development Mac. Leave several more GB for recordings, working copies and exports. |
@@ -246,7 +246,7 @@ curl -fsS 'http://127.0.0.1:4317/take?id=take-ABC123'
 | `POST /upload`, `POST /choose` | Import a recording or select a video from a ZIP. |
 | `POST /draft`, `POST /save`, `POST /render` | Prepare a preview, save edits or create an MP4. |
 | `POST /image`, `POST /suggest` | Import an image or request a Codex plan. |
-| `POST /reveal`, `POST /trash` | Reveal a Downloads copy or review and confirm moving selected files to Trash. |
+| `POST /reveal`, `POST /delete-permanently` | Reveal a Downloads copy or review and confirm permanent deletion. |
 
 Use the UI for changes. The server checks the Host header and requires the matching Origin on POST requests. It has no user login or tenant isolation. Keep it on the loopback address. Do not expose it to the public internet. Project responses can contain local paths and private transcripts.
 
@@ -269,7 +269,7 @@ In **Library**, open **File locations** to see project paths. In Finder use **Sh
 
 - To remove **one export**, select the version above the player, then choose **Delete export**.
 - To remove a **whole project**, open **Library → Delete project**. This includes the project's media, transcript, settings and all exports inside its folder.
-- For **other copies**, review optional imported and matching Downloads copies separately. They start unchecked. Renamed or modified Downloads files can remain. Confirm **Move to Trash** only after reviewing the paths. Recovery is possible until you empty Trash.
+- For **other copies**, review optional imported and matching Downloads copies separately. They start unchecked. Renamed or modified Downloads files can remain. Review the paths before choosing **Delete permanently**. Selected files bypass Trash. This cannot be undone. Files already in Trash are untouched.
 
 ## How the code fits together
 
@@ -281,7 +281,7 @@ In **Library**, open **File locations** to see project paths. In Finder use **Sh
 | Timing, voice and framing | [timeline.mjs](timeline.mjs), [audio.mjs](audio.mjs), [FaceTrack.swift](FaceTrack.swift), [src/framing.mjs](src/framing.mjs) |
 | Motion and images | [motion-ui.js](motion-ui.js), [director.mjs](director.mjs), [suggest.mjs](suggest.mjs), [images.mjs](images.mjs), [src/Diagram.jsx](src/Diagram.jsx) |
 | Composition and export | [src/Edit.jsx](src/Edit.jsx), [src/index.jsx](src/index.jsx), [preview.mjs](preview.mjs), [download.mjs](download.mjs) |
-| File removal | [trash.mjs](trash.mjs), [Trash.swift](Trash.swift) |
+| File removal | [trash.mjs](trash.mjs) |
 
 ### Custom motion plans
 
@@ -307,6 +307,6 @@ Use up to 150 cues. Each start must be at least zero and less than the original 
 | Media binary missing or wrong architecture | Check `node -p process.arch` prints `arm64`. Run setup on this Mac instead of copying another machine's dependencies. |
 | Import fails | Download cloud-only files to disk, check free space and duration, and try an H.264 MP4 with AAC audio. An audio track is required. |
 | Poor captions or too few diagrams | Correct the transcript, check **Motion graphics**, then add cards manually or request a Codex plan. Review saved custom cards before restoring automatic mode. |
-| Face tracking or Trash unavailable | Check `swiftc --version` and install the Apple Command Line Tools. If detection fails, the editor can keep the source framing. |
+| Face tracking unavailable | Check `swiftc --version` and install the Apple Command Line Tools. If detection fails, the editor can keep the source framing. |
 | Codex unavailable | Check sign-in and the executable used by [suggest.mjs](suggest.mjs). Run `codex exec --help` to check support for the requested flags. Local motion editing still works. |
 | Export or download fails | Verify Chrome's installation path, free disk space and macOS folder permissions. Check the server Terminal for errors. If rendering finished, look in the project folder or use the header download button. |

@@ -143,7 +143,7 @@ const server=createServer(async(req,res)=>{
       }catch(e){return send({error:e.message.startsWith('Choose')?e.message:'Use a direct public HTTPS image link or choose a local JPG, PNG or WebP under 10 MB.'})}
       finally{job.busy=false}
     }
-    if(route==='/trash'&&req.method==='POST'){
+    if(route==='/delete-permanently'&&req.method==='POST'){
       const data=await body(req);
       if(job.busy)return send({error:'Wait for the current task to finish.'});
       try{

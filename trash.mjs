@@ -1,4 +1,4 @@
-import {existsSync,lstatSync,readFileSync,readdirSync,realpathSync,writeFileSync,unlinkSync} from 'node:fs';
+import {existsSync,lstatSync,readFileSync,readdirSync,realpathSync,writeFileSync,unlinkSync,rmSync} from 'node:fs';
 import {resolve,dirname,basename} from 'node:path';
 import {homedir} from 'node:os';
 import {execFileSync} from 'node:child_process';
@@ -9,13 +9,6 @@ const ordinary=p=>existsSync(p)&&lstatSync(p).isFile();
 const version=/^preview-[a-f0-9]{8}\.mp4$/;
 const stamp=p=>{const s=lstatSync(p);return [s.dev,s.ino,s.size,s.mtimeMs].join(':')};
 const requests=new Map();
-
-function move(path){
-  const bin=resolve('.cache/trash-item');
-  if(!existsSync(bin)||lstatSync(bin).mtimeMs<lstatSync('Trash.swift').mtimeMs)
-    execFileSync('swiftc',['-module-cache-path','.cache/swift','Trash.swift','-o',bin]);
-  execFileSync(bin,[path]);
-}
 
 export function previewRemoval(id,file,ids){
   if(!ids.includes(id)||!/^take-\w+$/.test(id))throw Error('Unknown project');
@@ -63,13 +56,21 @@ export function confirmRemoval(id,{token,selected},ids){
   const chosen=extra.filter((e,i)=>selected.includes(i));
   if(chosen.some(e=>e.kind==='Imported copy'&&ids.some(other=>other!==id&&read('projects/'+other+'/review.json').source===e.path)))
     throw Error('Another project now uses this recording.');
-  try{move(target)}catch{throw Error('Could not move this item to Trash. Check Mac permissions and SSD access.')}
-  if(file===null&&ordinary('projects/latest')&&readFileSync('projects/latest','utf8').trim()==='projects/'+id){
-    const next=ids.find(other=>other!==id);
-    if(next)writeFileSync('projects/latest','projects/'+next);
-    else unlinkSync('projects/latest');
+  try{
+    if(file===null)rmSync(target,{recursive:true});
+    else unlinkSync(target);
+  }catch{
+    throw Error('Deletion incomplete. Check disk permissions and review remaining files.');
   }
   const kept=[];
-  for(const e of chosen){try{move(e.path)}catch{kept.push(e.path)}}
-  return {kept};
+  let warning='';
+  try{
+    if(file===null&&ordinary('projects/latest')&&readFileSync('projects/latest','utf8').trim()==='projects/'+id){
+      const next=ids.find(other=>other!==id);
+      if(next)writeFileSync('projects/latest','projects/'+next);
+      else unlinkSync('projects/latest');
+    }
+  }catch{warning='Could not update the latest project shortcut.'}
+  for(const e of chosen){try{unlinkSync(e.path)}catch{kept.push(e.path)}}
+  return {kept,warning};
 }
