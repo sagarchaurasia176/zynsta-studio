@@ -43,3 +43,6 @@ docs/studio-dark.png
 docs/concept.png
 *.code-workspace
 ui/layout.html
+
+# Private presenter screenshots
+docs/presenter-preview*.png

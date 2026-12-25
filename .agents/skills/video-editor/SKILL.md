@@ -1,6 +1,6 @@
 ---
 name: video-editor
-description: Edit Sagar’s English creator videos and build technical explainers with narration-timed React, TypeScript, SVG and Remotion diagrams.
+description: Edit English creator videos and build technical explainers with narration-timed React, TypeScript, SVG and Remotion diagrams.
 ---
 
 # Direction

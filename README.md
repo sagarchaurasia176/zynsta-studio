@@ -4,7 +4,7 @@ Turn a short English recording into a vertical video for LinkedIn. Zynsta transc
 
 Runs locally on an **Apple Silicon Mac**. No API key required.
 
-![Zynsta Studio showing the presenter in a circle below an animated diagram of server and AI costs](https://res.cloudinary.com/dc3mdr2ol/image/upload/v1798192922/Screenshot_2026-12-25_at_14.58.02_v8fsda.png)
+![Zynsta Studio editing a demo about tokenization](docs/studio-demo.png)
 
 ## Quick start
 
