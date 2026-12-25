@@ -1,0 +1,1 @@
+Sagar discusses AI and software development. Terms include Zynsta, Codex, ChatGPT, Claude, LLM, RAG, Remotion, Docker, Kubernetes, LangChain, Ollama, Next.js and FastAPI.

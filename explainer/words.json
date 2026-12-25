@@ -1,0 +1,828 @@
+[
+  {
+    "text": " Have",
+    "timestamp": [
+      0.48,
+      0.6
+    ]
+  },
+  {
+    "text": " you",
+    "timestamp": [
+      0.6,
+      0.74
+    ]
+  },
+  {
+    "text": " ever",
+    "timestamp": [
+      0.74,
+      1.12
+    ]
+  },
+  {
+    "text": " wondered",
+    "timestamp": [
+      1.12,
+      1.8
+    ]
+  },
+  {
+    "text": " what",
+    "timestamp": [
+      1.8,
+      2.22
+    ]
+  },
+  {
+    "text": " actually",
+    "timestamp": [
+      2.22,
+      2.7
+    ]
+  },
+  {
+    "text": " happens",
+    "timestamp": [
+      2.7,
+      3.46
+    ]
+  },
+  {
+    "text": " behind",
+    "timestamp": [
+      3.46,
+      3.64
+    ]
+  },
+  {
+    "text": " the",
+    "timestamp": [
+      3.64,
+      3.88
+    ]
+  },
+  {
+    "text": " scenes",
+    "timestamp": [
+      3.88,
+      4.24
+    ]
+  },
+  {
+    "text": " when",
+    "timestamp": [
+      4.24,
+      4.4
+    ]
+  },
+  {
+    "text": " you",
+    "timestamp": [
+      4.4,
+      4.76
+    ]
+  },
+  {
+    "text": " ask",
+    "timestamp": [
+      4.76,
+      5.44
+    ]
+  },
+  {
+    "text": " chat",
+    "timestamp": [
+      5.44,
+      5.7
+    ]
+  },
+  {
+    "text": " GPT",
+    "timestamp": [
+      5.7,
+      6.2
+    ]
+  },
+  {
+    "text": " a",
+    "timestamp": [
+      6.2,
+      6.5
+    ]
+  },
+  {
+    "text": " question?",
+    "timestamp": [
+      6.5,
+      6.7
+    ]
+  },
+  {
+    "text": " When",
+    "timestamp": [
+      7.2,
+      7.34
+    ]
+  },
+  {
+    "text": " you",
+    "timestamp": [
+      7.34,
+      7.66
+    ]
+  },
+  {
+    "text": " enter",
+    "timestamp": [
+      7.66,
+      7.82
+    ]
+  },
+  {
+    "text": " a",
+    "timestamp": [
+      7.82,
+      8.04
+    ]
+  },
+  {
+    "text": " prompt,",
+    "timestamp": [
+      8.04,
+      8.72
+    ]
+  },
+  {
+    "text": " the",
+    "timestamp": [
+      8.92,
+      9.24
+    ]
+  },
+  {
+    "text": " language",
+    "timestamp": [
+      9.24,
+      9.54
+    ]
+  },
+  {
+    "text": " model",
+    "timestamp": [
+      9.54,
+      10.2
+    ]
+  },
+  {
+    "text": " first",
+    "timestamp": [
+      10.2,
+      10.7
+    ]
+  },
+  {
+    "text": " breaks",
+    "timestamp": [
+      10.7,
+      10.88
+    ]
+  },
+  {
+    "text": " your",
+    "timestamp": [
+      10.88,
+      11.16
+    ]
+  },
+  {
+    "text": " text",
+    "timestamp": [
+      11.16,
+      11.54
+    ]
+  },
+  {
+    "text": " into",
+    "timestamp": [
+      11.54,
+      12
+    ]
+  },
+  {
+    "text": " smaller",
+    "timestamp": [
+      12,
+      12.38
+    ]
+  },
+  {
+    "text": " pieces",
+    "timestamp": [
+      12.38,
+      12.96
+    ]
+  },
+  {
+    "text": " called",
+    "timestamp": [
+      12.96,
+      13.44
+    ]
+  },
+  {
+    "text": " tokens.",
+    "timestamp": [
+      13.44,
+      13.74
+    ]
+  },
+  {
+    "text": " These",
+    "timestamp": [
+      14.52,
+      14.82
+    ]
+  },
+  {
+    "text": " tokens",
+    "timestamp": [
+      14.82,
+      15.14
+    ]
+  },
+  {
+    "text": " are",
+    "timestamp": [
+      15.14,
+      15.28
+    ]
+  },
+  {
+    "text": " then",
+    "timestamp": [
+      15.28,
+      15.7
+    ]
+  },
+  {
+    "text": " converted",
+    "timestamp": [
+      15.7,
+      16.2
+    ]
+  },
+  {
+    "text": " into",
+    "timestamp": [
+      16.2,
+      16.58
+    ]
+  },
+  {
+    "text": " numerical",
+    "timestamp": [
+      16.58,
+      17.26
+    ]
+  },
+  {
+    "text": " representations",
+    "timestamp": [
+      17.26,
+      18.06
+    ]
+  },
+  {
+    "text": " called",
+    "timestamp": [
+      18.06,
+      18.44
+    ]
+  },
+  {
+    "text": " embeddings,",
+    "timestamp": [
+      18.44,
+      18.76
+    ]
+  },
+  {
+    "text": " which",
+    "timestamp": [
+      19.4,
+      19.58
+    ]
+  },
+  {
+    "text": " help",
+    "timestamp": [
+      19.58,
+      19.78
+    ]
+  },
+  {
+    "text": " the",
+    "timestamp": [
+      19.78,
+      20.02
+    ]
+  },
+  {
+    "text": " model",
+    "timestamp": [
+      20.02,
+      20.4
+    ]
+  },
+  {
+    "text": " process",
+    "timestamp": [
+      20.4,
+      20.74
+    ]
+  },
+  {
+    "text": " information",
+    "timestamp": [
+      20.74,
+      21.28
+    ]
+  },
+  {
+    "text": " about",
+    "timestamp": [
+      21.28,
+      21.58
+    ]
+  },
+  {
+    "text": " words",
+    "timestamp": [
+      21.58,
+      22.04
+    ]
+  },
+  {
+    "text": " and",
+    "timestamp": [
+      22.04,
+      22.2
+    ]
+  },
+  {
+    "text": " their",
+    "timestamp": [
+      22.2,
+      22.62
+    ]
+  },
+  {
+    "text": " relationships.",
+    "timestamp": [
+      22.62,
+      22.9
+    ]
+  },
+  {
+    "text": " These",
+    "timestamp": [
+      23.7,
+      24.02
+    ]
+  },
+  {
+    "text": " embeddings",
+    "timestamp": [
+      24.02,
+      24.54
+    ]
+  },
+  {
+    "text": " pass",
+    "timestamp": [
+      24.54,
+      24.86
+    ]
+  },
+  {
+    "text": " through",
+    "timestamp": [
+      24.86,
+      25.24
+    ]
+  },
+  {
+    "text": " multiple",
+    "timestamp": [
+      25.24,
+      25.76
+    ]
+  },
+  {
+    "text": " transformer",
+    "timestamp": [
+      25.7,
+      26.34
+    ]
+  },
+  {
+    "text": " layers",
+    "timestamp": [
+      26.34,
+      27
+    ]
+  },
+  {
+    "text": " where",
+    "timestamp": [
+      27,
+      27.14
+    ]
+  },
+  {
+    "text": " the",
+    "timestamp": [
+      27.14,
+      27.34
+    ]
+  },
+  {
+    "text": " model",
+    "timestamp": [
+      27.34,
+      27.78
+    ]
+  },
+  {
+    "text": " process",
+    "timestamp": [
+      27.78,
+      28.42
+    ]
+  },
+  {
+    "text": " relationships",
+    "timestamp": [
+      28.42,
+      28.66
+    ]
+  },
+  {
+    "text": " between",
+    "timestamp": [
+      29.06,
+      29.32
+    ]
+  },
+  {
+    "text": " different",
+    "timestamp": [
+      29.32,
+      29.66
+    ]
+  },
+  {
+    "text": " tokens.",
+    "timestamp": [
+      29.66,
+      30.44
+    ]
+  },
+  {
+    "text": " The",
+    "timestamp": [
+      30.58,
+      30.82
+    ]
+  },
+  {
+    "text": " attention",
+    "timestamp": [
+      30.82,
+      31.38
+    ]
+  },
+  {
+    "text": " mechanism",
+    "timestamp": [
+      31.38,
+      32.16
+    ]
+  },
+  {
+    "text": " helps",
+    "timestamp": [
+      32.16,
+      32.42
+    ]
+  },
+  {
+    "text": " the",
+    "timestamp": [
+      32.42,
+      32.62
+    ]
+  },
+  {
+    "text": " model",
+    "timestamp": [
+      32.62,
+      33.12
+    ]
+  },
+  {
+    "text": " determine",
+    "timestamp": [
+      33.12,
+      33.52
+    ]
+  },
+  {
+    "text": " which",
+    "timestamp": [
+      33.52,
+      33.56
+    ]
+  },
+  {
+    "text": " parts",
+    "timestamp": [
+      33.84,
+      34.12
+    ]
+  },
+  {
+    "text": " of",
+    "timestamp": [
+      34.12,
+      34.24
+    ]
+  },
+  {
+    "text": " the",
+    "timestamp": [
+      34.24,
+      34.52
+    ]
+  },
+  {
+    "text": " input",
+    "timestamp": [
+      34.52,
+      35.14
+    ]
+  },
+  {
+    "text": " are",
+    "timestamp": [
+      35.14,
+      35.44
+    ]
+  },
+  {
+    "text": " most",
+    "timestamp": [
+      35.44,
+      35.92
+    ]
+  },
+  {
+    "text": " relevant",
+    "timestamp": [
+      35.92,
+      36.64
+    ]
+  },
+  {
+    "text": " when",
+    "timestamp": [
+      36.64,
+      37.1
+    ]
+  },
+  {
+    "text": " processing",
+    "timestamp": [
+      37.1,
+      37.56
+    ]
+  },
+  {
+    "text": " each",
+    "timestamp": [
+      37.56,
+      37.9
+    ]
+  },
+  {
+    "text": " token.",
+    "timestamp": [
+      37.9,
+      38.36
+    ]
+  },
+  {
+    "text": " The",
+    "timestamp": [
+      38.66,
+      38.86
+    ]
+  },
+  {
+    "text": " model",
+    "timestamp": [
+      38.86,
+      39.02
+    ]
+  },
+  {
+    "text": " calculates",
+    "timestamp": [
+      39.56,
+      40.04
+    ]
+  },
+  {
+    "text": " probabilities",
+    "timestamp": [
+      40.04,
+      40.76
+    ]
+  },
+  {
+    "text": " for",
+    "timestamp": [
+      40.76,
+      41.24
+    ]
+  },
+  {
+    "text": " possible",
+    "timestamp": [
+      41.24,
+      41.46
+    ]
+  },
+  {
+    "text": " next",
+    "timestamp": [
+      41.46,
+      41.94
+    ]
+  },
+  {
+    "text": " tokens",
+    "timestamp": [
+      41.94,
+      42.66
+    ]
+  },
+  {
+    "text": " and",
+    "timestamp": [
+      42.66,
+      42.9
+    ]
+  },
+  {
+    "text": " selects",
+    "timestamp": [
+      42.9,
+      43.32
+    ]
+  },
+  {
+    "text": " one",
+    "timestamp": [
+      43.32,
+      43.64
+    ]
+  },
+  {
+    "text": " based",
+    "timestamp": [
+      43.64,
+      43.92
+    ]
+  },
+  {
+    "text": " on",
+    "timestamp": [
+      43.92,
+      44.06
+    ]
+  },
+  {
+    "text": " its",
+    "timestamp": [
+      44.06,
+      44.1
+    ]
+  },
+  {
+    "text": " generation",
+    "timestamp": [
+      44.54,
+      45.1
+    ]
+  },
+  {
+    "text": " settings.",
+    "timestamp": [
+      45.1,
+      45.94
+    ]
+  },
+  {
+    "text": " This",
+    "timestamp": [
+      46.06,
+      46.38
+    ]
+  },
+  {
+    "text": " process",
+    "timestamp": [
+      46.38,
+      46.94
+    ]
+  },
+  {
+    "text": " repeats",
+    "timestamp": [
+      46.94,
+      47.74
+    ]
+  },
+  {
+    "text": " token",
+    "timestamp": [
+      47.74,
+      48.08
+    ]
+  },
+  {
+    "text": " by",
+    "timestamp": [
+      48.08,
+      48.36
+    ]
+  },
+  {
+    "text": " token",
+    "timestamp": [
+      48.36,
+      49.18
+    ]
+  },
+  {
+    "text": " until",
+    "timestamp": [
+      49.18,
+      49.46
+    ]
+  },
+  {
+    "text": " the",
+    "timestamp": [
+      49.46,
+      49.66
+    ]
+  },
+  {
+    "text": " model",
+    "timestamp": [
+      49.66,
+      50.26
+    ]
+  },
+  {
+    "text": " generates",
+    "timestamp": [
+      50.26,
+      50.52
+    ]
+  },
+  {
+    "text": " a",
+    "timestamp": [
+      50.52,
+      50.8
+    ]
+  },
+  {
+    "text": " complete",
+    "timestamp": [
+      50.8,
+      51.44
+    ]
+  },
+  {
+    "text": " response.",
+    "timestamp": [
+      51.44,
+      52
+    ]
+  }
+]

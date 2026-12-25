@@ -1,0 +1,9 @@
+[
+  "Have you ever wondered what actually happens behind the scenes when you ask ChatGPT a question?",
+  "When you enter a prompt, the language model first breaks your text into smaller pieces called tokens.",
+  "These tokens are then converted into numerical representations called embeddings, which help the model process information about words and their relationships.",
+  "These embeddings pass through multiple transformer layers, where the model processes relationships between different tokens.",
+  "The attention mechanism helps the model determine which parts of the input are most relevant when processing each token.",
+  "The model calculates probabilities for possible next tokens and selects one based on its generation settings.",
+  "This process repeats token by token until the model generates a complete response."
+]

@@ -1,0 +1,233 @@
+import {previewRemoval,confirmRemoval} from './trash.mjs';
+import {downloadName,saveDownload,revealDownload} from './download.mjs';
+import {buildSync} from 'esbuild';
+buildSync({entryPoints:['src/player.jsx'],bundle:true,minify:true,define:{'process.env.NODE_ENV':'"production"'},outfile:'.cache/player.js'});
+import {extract,storeZip,discard} from './archive.mjs';
+import {autoCues,validCues} from './director.mjs';
+import {suggest} from './suggest.mjs';
+import {unlinkSync,mkdirSync} from 'node:fs';
+mkdirSync('input',{recursive:true});
+mkdirSync('.cache',{recursive:true});
+import {createServer} from 'node:http';
+import {createReadStream,existsSync,readFileSync,readdirSync,statSync,writeFileSync} from 'node:fs';
+import {receive,supported,formats} from './import.mjs';
+import {spawn} from 'node:child_process';
+import {basename,extname,resolve} from 'node:path';
+import {randomUUID} from 'node:crypto';
+import {defaults} from './timeline.mjs';
+
+import {importImage} from './images.mjs';
+const host='127.0.0.1:4317';
+const read=p=>JSON.parse(readFileSync(p,'utf8'));
+const save=(p,obj)=>writeFileSync(p,JSON.stringify(obj,null,2));
+const takes=()=>readdirSync('projects').filter(id=>/^take-\w+$/.test(id)&&existsSync('projects/'+id+'/review.json'))
+  .sort((a,b)=>statSync('projects/'+b+'/review.json').mtimeMs-statSync('projects/'+a+'/review.json').mtimeMs);
+let job={busy:false};
+function run(args,label){
+  return new Promise((resolve,reject)=>{
+    const p=spawn(process.execPath,args,{stdio:['ignore','pipe','pipe','ipc']});
+    let output;
+    p.on('message',msg=>{output=msg.output});
+    p.stdout.on('data',data=>{
+      const progress=[...String(data).matchAll(/(?:Rendered|Encoded) \d+\/\d+/g)].at(-1);
+      if(progress) job.message=progress[0];
+      if(String(data).includes('Preparing')) job.message='Transcribing on your Mac…';
+    });
+    let detail='';
+    p.stderr.on('data',buf=>{detail=(detail+buf).slice(-2000)});
+    p.stderr.pipe(process.stderr,{end:false});
+    p.on('error',reject);
+    p.on('close',code=>code?reject(Error(label==='Import'?(detail.match(/Need an audio track|Choose a clip up to 10 minutes|No space left on device/)?.[0]||'Cannot read this recording. Try H.264 MP4 with AAC audio or WAV. Check Terminal for details.'):label+' failed. Check Terminal.')):resolve(output));
+  });
+}
+async function body(req){
+  let s='';
+  req.setEncoding('utf8');
+  for await(const part of req){s+=part;if(s.length>500000) throw Error('Too much text');}
+  return JSON.parse(s);
+}
+function stream(req,res,path){
+  const size=statSync(path).size;
+  const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||'');
+  const start=range?Number(range[1]):0,end=range?.[2]?Math.min(Number(range[2]),size-1):size-1;
+  if(start>end)return res.writeHead(416).end();
+  if(range) res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+size);
+  res.writeHead(range?206:200,{'Accept-Ranges':'bytes','Content-Length':end-start+1,'Content-Type':path.endsWith('m4a')?'audio/mp4':'video/mp4'});
+  createReadStream(path,{start,end}).on('error',()=>res.destroy()).pipe(res);
+}
+function audioPeaks(dir){
+  if(!existsSync(dir+'/speech.wav'))return [];
+  const wav=readFileSync(dir+'/speech.wav');
+  const start=wav.indexOf('data')+8;
+  const count=Math.floor((wav.length-start)/2);
+  const peaks=Array.from({length:420},(_,i)=>{
+    let peak=0;
+    for(let n=Math.floor(count*i/420);n<Math.floor(count*(i+1)/420);n+=4)
+      peak=Math.max(peak,Math.abs(wav.readInt16LE(start+n*2)));
+    return peak;
+  });
+  const max=Math.max(1,...peaks);
+  return peaks.map(p=>Math.sqrt(p/max));
+}
+const server=createServer(async(req,res)=>{
+  const send=data=>res.end(JSON.stringify(data));
+  res.setHeader('Cache-Control','no-store');
+  res.setHeader('Cross-Origin-Resource-Policy','same-origin');
+  res.setHeader('X-Frame-Options','DENY');
+  if(req.headers.host!==host || (req.method!=='GET' && req.headers.origin!=='http://'+host))return res.writeHead(403).end();
+  const url=new URL(req.url,'http://'+host), route=url.pathname,id=url.searchParams.get('id');
+  const dir='projects/'+id;
+  try{
+    if(route==='/')return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(readFileSync('index.html'));
+    if(route==='/studio.js'||route==='/workspace.css'){
+      const mime=route.endsWith('.css')?'text/css':'text/javascript';
+      return res.writeHead(200,{'Content-Type':mime}).end(readFileSync('ui'+route));
+    }
+    if(/^\/inter-[4567]00\.woff2$/.test(route)){
+      const file='node_modules/@fontsource/inter/files/inter-latin-'+route.slice(7,10)+'-normal.woff2';
+      return res.writeHead(200,{'Content-Type':'font/woff2'}).end(readFileSync(file));
+    }
+    if(route==='/live.js')return res.writeHead(200,{'Content-Type':'text/javascript'}).end(readFileSync('live.js'));
+    if(route==='/player.js')return res.writeHead(200,{'Content-Type':'text/javascript'}).end(readFileSync('.cache/player.js'));
+    if(route==='/motion-ui.js')return res.writeHead(200,{'Content-Type':'text/javascript'}).end(readFileSync('motion-ui.js'));
+    if(route==='/demo')return stream(req,res,'docs/motion.mp4');
+    if(route==='/job')return send(job);
+    if(route==='/list')return send(takes().map(id=>{
+      const folder=resolve('projects',id);
+      const {source,duration}=read(folder+'/review.json');
+      const name=basename(source).replace(/^[0-9a-f]{8}-/,'');
+      return {id,name,duration,folder,source,created:statSync(folder+'/review.json').mtimeMs,
+        exports:readdirSync(folder).filter(f=>/^preview-[a-f0-9]+\.mp4$/.test(f)).length};
+    }));
+    if(!['/upload','/choose'].includes(route)&&!takes().includes(id))return res.writeHead(404).end();
+    if(route==='/image'&&req.method==='POST'){
+      if(job.busy)return send({error:'Wait for processing to finish.'});
+      job.busy=true;
+      try{
+        const link=req.headers['content-type']==='application/json'?(await body(req)).link:null;
+        return send({asset:await importImage(dir,req,link)});
+      }catch(e){return send({error:e.message.startsWith('Choose')?e.message:'Use a direct public HTTPS image link or choose a local JPG, PNG or WebP under 10 MB.'})}
+      finally{job.busy=false}
+    }
+    if(route==='/trash'&&req.method==='POST'){
+      const data=await body(req);
+      if(job.busy)return send({error:'Wait for the current task to finish.'});
+      try{
+        return send(data.token?confirmRemoval(id,data,takes()):previewRemoval(id,data.file,takes()));
+      }catch(e){return send({error:e.message})}
+    }
+    if(route==='/draft'&&req.method==='POST'){
+      if(job.busy)return res.writeHead(409).end();
+      job={busy:true,id,message:'Preparing framing, cuts and voice…'};
+      try{
+        await run(['preview.mjs','plan',dir],'Preview');
+        return send(read(dir+'/timeline.json'));
+      }finally{job.busy=false}
+    }
+    if(route==='/take'){
+      const info=read(dir+'/review.json');
+      const outputs=readdirSync(dir).filter(f=>/^preview-[\da-f]+\.mp4$/.test(f)).sort((a,b)=>statSync(dir+'/'+b).mtimeMs-statSync(dir+'/'+a).mtimeMs);
+      const words=read(dir+'/transcript.json').chunks;
+      const manual=existsSync(dir+'/motion.json');
+      const timeline=existsSync(dir+'/timeline.json')?read(dir+'/timeline.json'):null;
+      const waveform=audioPeaks(dir);
+      return send({waveform,outputs,manual,cues:manual?read(dir+'/motion.json'):autoCues(words),warning:timeline?.warning||'',model:info.model,duration:info.duration,words:read(dir+'/transcript.json').chunks,settings:{...defaults,...(existsSync(dir+'/settings.json')?read(dir+'/settings.json'):{})}});
+    }
+    if(route==='/reveal'&&req.method==='POST'){
+      const file=url.searchParams.get('file');
+      try{
+        downloadName(file);
+        if(!existsSync(dir+'/'+file))throw Error('Missing export');
+        await revealDownload(file);
+        return send({ok:true});
+      }catch{return send({ok:false})}
+    }
+    if(route==='/download'){
+      const file=url.searchParams.get('file');
+      if(!/^preview-[a-f0-9]+\.mp4$/.test(file)||!existsSync(dir+'/'+file))return res.writeHead(404).end();
+      res.setHeader('Content-Disposition','attachment; filename="'+downloadName(file)+'"');
+      return stream(req,res,dir+'/'+file);
+    }
+    if(route==='/media'){
+      const file=url.searchParams.get('file');
+      if(/^[a-f0-9]{20}\.webp$/.test(file)&&existsSync(dir+'/media/'+file)){
+        res.writeHead(200,{'Content-Type':'image/webp'});
+        return createReadStream(dir+'/media/'+file).pipe(res);
+      }
+      if(['level.m4a','video.mp4','audio.m4a'].includes(file)&&existsSync(dir+'/media/'+file))return stream(req,res,dir+'/media/'+file);
+      if(file&&!/^preview-[\da-f]+\.mp4$/.test(file))return res.writeHead(404).end();
+      return stream(req,res,dir+'/'+(file||(existsSync(dir+'/media/audio.m4a')?'media/audio.m4a':'media/video.mp4')));
+    }
+    if(req.method!=='POST'||job.busy||!['/upload','/choose','/save','/render','/suggest'].includes(route))return res.writeHead(409).end();
+    job={busy:true,message:'Preparing…',id};
+    try{
+      if(route==='/upload'||route==='/choose'){
+        const name=basename(url.searchParams.get('name')||'').trim();
+        let path;
+        if(route==='/choose'||extname(name).toLowerCase()==='.zip'){
+          const {token,index}=route==='/choose'?await body(req):{token:await storeZip(req,job)};
+          let keep=false;
+          try{
+            if(index===-1){job.busy=false;job.message='Import cancelled';return send(job)}
+            job.message='Checking video files…';
+            const result=await extract(token,index,job);
+            if(result.choices){
+              keep=true;job.busy=false;job.message='Choose a video from the ZIP';
+              return send({...job,...result});
+            }
+            path=result.dest;
+          }finally{if(!keep)discard(token)}
+        }else{
+          if(!supported(name))throw Error('Unsupported '+(extname(name)||'file')+'. Choose a video, ZIP or audio file.');
+          path='input/'+randomUUID().slice(0,8)+'-'+name;
+        }
+        try{
+          if(route==='/upload'&&extname(name).toLowerCase()!=='.zip')await receive(req,path,job);
+          job.message='Preparing video and audio…';
+          await run(['prepare.mjs',path],'Import');
+        }catch(e){
+          if(e.code!=='EEXIST'&&existsSync(path))unlinkSync(path);
+          throw e;
+        }
+        job.id=basename(readFileSync('projects/latest','utf8'));
+      }else{
+        const {texts,settings,cues,brief,images=[]}=await body(req);
+        const t=read(dir+'/transcript.json');
+        if(texts.length!==t.chunks.length||texts.some(x=>typeof x!=='string'||x.length>200))throw Error('Check captions');
+        const duration=read(dir+'/review.json').duration;
+        const checked=list=>validCues(list,duration).map(c=>{
+          if(c.type==='image'&&!existsSync(dir+'/media/'+c.items[0]+'.webp'))throw Error('Missing project image');
+          return c;
+        });
+        if(route==='/suggest'){
+          job.message='Planning with Codex…';
+          try{job.cues=await suggest(t.chunks.map((w,i)=>({...w,text:texts[i]})),duration,String(brief),undefined,checked(images).filter(c=>c.type==="image"));}
+          catch{throw Error('Codex unavailable or invalid plan. Check CLI sign-in or use automatic cards.');}
+          job.busy=false;job.message='Review the proposed cards';
+          return send(job);
+        }
+        if(cues!=null)save(dir+'/motion.json',checked(cues));
+        else if(existsSync(dir+'/motion.json'))unlinkSync(dir+'/motion.json');
+        const options={};
+        for(const key of Object.keys(defaults))options[key]=key==='shape'?(settings.shape==='box'?'box':'circle'):key==='font'?(['Bold','Editorial','Mono'].includes(settings.font)?settings.font:'Bold'):key==='color'?(/^#[\da-f]{6}$/i.test(settings.color)?settings.color:defaults.color):!!settings[key];
+        if(!existsSync(dir+'/original.json'))save(dir+'/original.json',t);
+        t.chunks.forEach((w,i)=>w.text=texts[i].trim());
+        t.text=t.chunks.map(w=>w.text).join(' ').trim();
+        save(dir+'/transcript.json',t);
+        save(dir+'/settings.json',options);
+        if(route==='/render'){
+          job.message='Rendering MP4…';
+          const output=await run(['preview.mjs','render',dir],'Export');
+          job.file=basename(output);
+          try{job.saved=saveDownload(output)}
+          catch(error){console.warn('Downloads copy failed:',error.message)}
+        }
+      }
+      job.message=route==='/render'?(job.saved?'Saved to Downloads · '+job.saved:'Export ready in project. Click Download MP4 to save a copy.'):route==='/save'?'Saved':'Import complete · transcript ready';
+    }catch(e){job.message=e.message;job.error=true;}
+    finally{job.busy=false;}
+    send(job);
+  }catch{res.writeHead(400).end();}
+}).listen(4317,'127.0.0.1',()=>console.log('Zynsta · http://'+host));
+
+server.requestTimeout=30*60*1000;

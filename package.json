@@ -1,0 +1,27 @@
+{
+    "name": "zynsta",
+    "private": true,
+    "scripts": {
+        "prepare-video": "node prepare.mjs",
+        "studio": "node preview.mjs studio",
+        "render": "node preview.mjs render",
+        "groq": "bash cloud.sh prepare.mjs",
+        "start": "node server.mjs",
+        "explainer": "remotion render explainer/index.tsx InsideLLMs explainer/How-LLMs-Work.mp4 --public-dir=explainer/public --browser-executable=\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --concurrency=5 --crf=17"
+    },
+    "dependencies": {
+        "@fontsource/inter": "^5.3.2",
+        "@huggingface/transformers": "^4.3.2",
+        "@remotion/cli": "^4.0.551",
+        "@remotion/player": "^4.0.551",
+        "@types/react": "^19.3.4",
+        "esbuild": "^0.28.1",
+        "fft.js": "^4.0.4",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "remotion": "^4.0.551",
+        "sharp": "0.35.6",
+        "typescript": "^7.1.2",
+        "yauzl": "^3.4.0"
+    }
+}
