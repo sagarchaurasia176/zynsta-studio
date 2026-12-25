@@ -1,3 +1,4 @@
+import {canvasSize} from './render-timing.mjs';
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {Player} from '@remotion/player';
@@ -11,10 +12,11 @@ const attach=node=>{
 };
 import {imageTrack,matchPhrase,outputFrame} from './overlays.mjs';
 window.draft={
-  imageTrack,matchPhrase,outputFrame,
+  canvasSize,imageTrack,matchPhrase,outputFrame,
   show(props,start){
     frames=props.clips.reduce((s,c)=>s+c.length,0);
-    player=<Player playbackRate={rate} preservePitch ref={attach} component={Edit} compositionWidth={1080} compositionHeight={1920}
+    const {width,height}=canvasSize(props.opts.aspect);
+    player=<Player playbackRate={rate} preservePitch ref={attach} component={Edit} compositionWidth={width} compositionHeight={height}
       durationInFrames={frames} fps={30} inputProps={props} controls={false} clickToPlay doubleClickToFullscreen spaceKeyToPlayOrPause={false}
       initialFrame={Math.min(frames-1,start)} style={{width:'100%',height:'100%'}}/>;
     root.render(player);

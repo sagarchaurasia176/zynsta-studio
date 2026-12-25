@@ -1,5 +1,7 @@
+import {canvasSize} from './src/render-timing.mjs';
+import {thumbnail} from './thumbnail.mjs';
 import {previewRemoval,confirmRemoval} from './trash.mjs';
-import {downloadName,saveDownload,revealDownload} from './download.mjs';
+import {saveThumbnail,downloadName,saveDownload,revealDownload} from './download.mjs';
 import {buildSync} from 'esbuild';
 buildSync({entryPoints:['src/player.jsx'],bundle:true,minify:true,define:{'process.env.NODE_ENV':'"production"'},outfile:'.cache/player.js'});
 import {extract,storeZip,discard} from './archive.mjs';
@@ -23,13 +25,28 @@ const save=(p,obj)=>writeFileSync(p,JSON.stringify(obj,null,2));
 const takes=()=>readdirSync('projects').filter(id=>/^take-\w+$/.test(id)&&existsSync('projects/'+id+'/review.json'))
   .sort((a,b)=>statSync('projects/'+b+'/review.json').mtimeMs-statSync('projects/'+a+'/review.json').mtimeMs);
 let job={busy:false};
+function processingError(label,detail){
+  if(/ENOSPC|No space left/i.test(detail))return 'The drive is full. Free space and try again.';
+  if(/EACCES|EPERM|Permission denied/.test(detail))return 'Allow access to the project drive and retry.';
+  if(/Invalid image reference|Missing project image/.test(detail))return 'An overlay image is missing. Remove it in Motion editor or add it again.';
+  if(/Check card time|Check motion plan/.test(detail))return 'Check the start times and labels in Motion editor.';
+  if(/Install Google Chrome/.test(detail))return 'Install Google Chrome in Applications before exporting.';
+  if(/Missing or empty media|ENOENT|No such file or directory/.test(detail))return 'A required file is missing. Check the project drive and installation.';
+  if(label==='Import')return detail.match(/Need an audio track|Choose a clip up to 10 minutes/)?.[0]||'Cannot read this recording. Try H.264 MP4 with AAC audio or WAV.';
+  return label+' failed. Check the server Terminal for details.';
+}
 function run(args,label){
   return new Promise((resolve,reject)=>{
     const p=spawn(process.execPath,args,{stdio:['ignore','pipe','pipe','ipc']});
     let output;
-    p.on('message',msg=>{output=msg.output});
+    p.on('message',msg=>{
+      if(msg.previewReady)job.previewReady=true;
+      if(msg.output){output=msg.output;job.embedded=msg.embedded}
+    });
     p.stdout.on('data',data=>{
       const progress=[...String(data).matchAll(/(?:Rendered|Encoded) \d+\/\d+/g)].at(-1);
+      if(String(data).includes('Reusing rendered video'))job.message='Reusing the previous render…';
+      if(String(data).includes('Creating thumbnail'))job.message='Creating thumbnail…';
       if(progress) job.message=progress[0];
       if(String(data).includes('Preparing')) job.message='Transcribing on your Mac…';
     });
@@ -37,7 +54,10 @@ function run(args,label){
     p.stderr.on('data',buf=>{detail=(detail+buf).slice(-2000)});
     p.stderr.pipe(process.stderr,{end:false});
     p.on('error',reject);
-    p.on('close',code=>code?reject(Error(label==='Import'?(detail.match(/Need an audio track|Choose a clip up to 10 minutes|No space left on device/)?.[0]||'Cannot read this recording. Try H.264 MP4 with AAC audio or WAV. Check Terminal for details.'):label+' failed. Check Terminal.')):resolve(output));
+    p.on('close',code=>{
+      if(code!==0||(label==='Export'&&!output))reject(Error(processingError(label,detail)));
+      else resolve(output);
+    });
   });
 }
 async function body(req){
@@ -117,11 +137,20 @@ const server=createServer(async(req,res)=>{
       }catch(e){return send({error:e.message})}
     }
     if(route==='/draft'&&req.method==='POST'){
-      if(job.busy)return res.writeHead(409).end();
+      // During a render the child has already prepared an atomic timeline.
+      if(job.busy&&job.id===id&&job.previewReady)return send(read(dir+'/timeline.json'));
+      if(job.busy)return res.writeHead(409,{'Retry-After':'1'}).end();
+      if(!existsSync(dir+'/speech.wav')||!['audio.m4a','video.mp4'].some(f=>existsSync(dir+'/media/'+f))){
+        res.statusCode=422;
+        return send({error:'Project media is missing. Reimport the original recording.'});
+      }
       job={busy:true,id,message:'Preparing framing, cuts and voice…'};
       try{
         await run(['preview.mjs','plan',dir],'Preview');
         return send(read(dir+'/timeline.json'));
+      }catch(e){
+        res.statusCode=422;
+        return send({error:e.message});
       }finally{job.busy=false}
     }
     if(route==='/take'){
@@ -142,6 +171,13 @@ const server=createServer(async(req,res)=>{
         await revealDownload(file);
         return send({ok:true});
       }catch{return send({ok:false})}
+    }
+    if(route==='/thumbnail'&&req.method==='GET'){
+      const file=url.searchParams.get('file');
+      if(!/^preview-[a-f0-9]{8}\.mp4$/.test(file)||!existsSync(dir+'/'+file))return res.writeHead(404).end();
+      const jpeg=await thumbnail(dir+'/'+file);
+      if(url.searchParams.has('download'))res.setHeader('Content-Disposition','attachment; filename="'+downloadName(file).replace('.mp4','.jpg')+'"');
+      return res.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':jpeg.length}).end(jpeg);
     }
     if(route==='/download'){
       const file=url.searchParams.get('file');
@@ -211,6 +247,9 @@ const server=createServer(async(req,res)=>{
         else if(existsSync(dir+'/motion.json'))unlinkSync(dir+'/motion.json');
         const options={};
         for(const key of Object.keys(defaults))options[key]=key==='shape'?(settings.shape==='box'?'box':'circle'):key==='font'?(['Bold','Editorial','Mono'].includes(settings.font)?settings.font:'Bold'):key==='color'?(/^#[\da-f]{6}$/i.test(settings.color)?settings.color:defaults.color):!!settings[key];
+        options.aspect=canvasSize(settings.aspect).ratio;
+        options.quickExport=settings.quickExport===true;
+        options.coverFrame=Number.isSafeInteger(settings.coverFrame)&&settings.coverFrame>=0&&settings.coverFrame<Math.ceil(duration*30)?settings.coverFrame:null;
         if(!existsSync(dir+'/original.json'))save(dir+'/original.json',t);
         t.chunks.forEach((w,i)=>w.text=texts[i].trim());
         t.text=t.chunks.map(w=>w.text).join(' ').trim();
@@ -222,6 +261,10 @@ const server=createServer(async(req,res)=>{
           job.file=basename(output);
           try{job.saved=saveDownload(output)}
           catch(error){console.warn('Downloads copy failed:',error.message)}
+          if(job.saved){
+            try{job.jpg=saveThumbnail(output,await thumbnail(output))}
+            catch(error){console.warn('Thumbnail copy failed:',error.message)}
+          }
         }
       }
       job.message=route==='/render'?(job.saved?'Saved to Downloads · '+job.saved:'Export ready in project. Click Download MP4 to save a copy.'):route==='/save'?'Saved':'Import complete · transcript ready';

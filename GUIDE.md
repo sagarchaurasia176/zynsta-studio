@@ -2,7 +2,7 @@
 
 [Back to the quick start](README.md)
 
-Turn a short English talking-head recording into a **9:16 video for LinkedIn** on an Apple Silicon Mac. Import a clip, correct its transcript, preview the edit and export a **1080 × 1920 MP4 at 30 fps**. Zynsta keeps your voice and uses animated diagrams, image overlays and a small presenter window to illustrate what you say.
+Turn a short English talking-head recording into a **video for LinkedIn** on an Apple Silicon Mac. Import a clip, correct its transcript, preview the edit and export a **1080 × 1920 MP4 at 30 fps**. Zynsta keeps your voice and uses animated diagrams, image overlays and a small presenter window to illustrate what you say.
 
 **Start locally with no API key.** Whisper transcribes speech on your Mac. FFmpeg processes audio and video. React and Remotion draw the captions, presenter and graphics. Groq transcription and Codex planning are separate, optional actions.
 
@@ -84,12 +84,34 @@ If you move the repository, edit the path in the `# Zynsta Studio` block of your
 ## Edit a video
 
 1. **Import.** Choose **New video**, select a recording or drop it on the page. Each upload makes a new project. The progress panel shows the current operation. Wait for **Edited preview ready**.
-2. **Correct the transcript.** Open **Transcript** in the playback bar. Search for a phrase and press Return to play the first matching line. Close the drawer with **×** or **Esc** for a larger preview. Click a timestamp to seek and click a word to edit it. Check names and technical terms carefully. Corrections keep the original word timing and leave the recording unchanged.
-3. **Compare versions.** Use the selector over the player to switch between **Original video**, **Edited preview** and saved exports. Hover over the waveform to see a timestamp. Use the waveform to review cuts and the **1×** menu to change playback speed from 0.5× to 2×. This only affects viewing. Exports retain their normal speed.
-4. **Adjust the edit.** Click section headings to collapse controls. Use a caption color preset or open the custom picker. Click **Save edits** to reprocess framing, cuts and audio. Save before switching projects or refreshing. Use Command+S to save, Space to play or pause, and the left and right arrow keys to skip five seconds when the page has focus.
+2. **Correct the transcript.** Open **Transcript** in the playback bar or press **/** outside a text field. Search for a phrase and press Return to play the first matching line. Close the drawer with **×** or **Esc** for a larger preview. Click a timestamp to seek and click a word to edit it. Check names and technical terms carefully. Corrections keep the original word timing and leave the recording unchanged.
+
+   Search for one word to reveal **Replace all**. Matches ignore capitalization and preserve surrounding punctuation. **Undo replace** reverses the latest batch before saving. Press **⌘S** or **Ctrl+S** to save.
+
+   **TXT** downloads the full corrected transcript. **SRT** downloads timed captions for the selected export size, including your current corrections. Both include lines hidden by search. Save first after enabling pause trimming so caption timing uses the new cuts.
+3. **Compare versions.** Use the selector over the player to switch between **Original video**, **Edited preview** and saved exports. Click, tap or drag anywhere on the waveform to seek. Hover to see a timestamp. Use the waveform to review cuts and the **1×** menu to change playback speed from 0.5× to 2×. This only affects viewing. Exports retain their normal speed.
+   Hover over the waveform to see the time and nearby transcript line. Purple ticks in the edited preview mark cuts. Press **B** outside a text field to pause and switch between the original and edited preview at the same spoken moment. If the original is inside a removed pause, the preview jumps to the next retained frame. Earlier exports have independent timelines.
+
+4. **Adjust the edit.** Toggle **Tools** in the playback bar to open or close the editing drawer. Click section headings to collapse controls. Use a caption color preset or open the custom picker. Click **Save edits** to reprocess framing, cuts and audio. Save before switching projects or refreshing. Use Command+S to save, Space to play or pause, and the left and right arrow keys to skip five seconds when the page has focus.
 5. **Review graphics.** Open **Motion editor**, adjust cue times and labels, then choose **Done → Save edits**. Check the first and last scenes, your face position and caption readability.
 6. **Export MP4.** Keep the Mac awake and the server running through rendering and encoding. The dashboard selects the new version and attempts to copy it to Downloads. **Your video is ready** appears before Finder opens with the MP4 selected. Click **Done** immediately to skip Finder. If the copy fails, use **Download MP4**.
 7. **Publish manually.** Review the exported file with sound and upload it yourself. Zynsta does not post to LinkedIn or add a watermark. Use footage and images you have permission to publish. Re-encoding may change metadata, and the app cannot guarantee how a platform will label a video.
+
+### Faster previews and exports
+
+Choose **Editing tools → Video → Aspect ratio**. Vertical (9:16) is the default. Portrait (4:5) exports at 1080 × 1350, square (1:1) at 1080 × 1080, and landscape (16:9) at 1920 × 1080. Landscape puts graphics beside the presenter. Review the framing and choose **Save edits** to remember the ratio for this project. Switching formats leaves the duration unchanged.
+
+Use **Editing tools → Video → Export size** to change quality. For vertical video, the default 1080 × 1920 at 30 fps is intended for publishing. The 720 × 1280 draft runs at 15 fps for quick reviews. Motion looks less smooth in drafts. Set the size back to 1080p before the final export. Both modes keep speech at normal speed.
+
+Each project remembers processed audio, detected pauses and its last successful render. Exporting the same edit makes another file from that render. Changing just the thumbnail replaces the cover on a copy. Changing captions, media, effects, timing or resolution triggers a fresh render. A deleted or modified output is never required to continue editing.
+
+If the server is busy preparing another edit, preview requests retry for up to 30 seconds. For a longer wait, choose **Edited preview** again when that task finishes. You do not need to save to retry.
+
+### Video thumbnails
+
+**Editing tools → Thumbnail** defaults to **Auto**. Zynsta compares sample frames from the edited video for detail and exposure. For manual control, pause **Edited preview** and click **Use frame**. This pins a position on the edited timeline. Reselect it after changing cuts if the moment moves.
+
+**Export MP4** embeds the thumbnail without inserting any opening frames. The dashboard also saves a matching JPEG in Downloads and offers **Download JPEG**. Some players ignore embedded artwork. Use the JPEG when a platform asks for a cover image. To retrieve a previous thumbnail, select the export and click **View exported thumbnail**. Older exports without embedded artwork get an automatic JPEG on demand. They remain unchanged. Separate JPEG copies in Downloads remain until you remove them.
 
 ### Inputs and controls
 

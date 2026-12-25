@@ -73,3 +73,64 @@ assert.equal(photoScene(photos,100).cue.type,'image');
 assert.equal(photoScene(photos,162),undefined);
 assert.ok(!autoCues(casual.filter(w=>w.text!=='sky')).some(c=>c.type==='odds'));
 console.log('Spoken phrase matching, grounding and photo timing after cuts passed');
+
+import {embedThumbnail,thumbnail} from './thumbnail.mjs';
+import {saveThumbnail} from './download.mjs';
+import {mkdtempSync,copyFileSync,readFileSync,rmSync} from 'node:fs';
+import sharp from 'sharp';
+const coverTest=mkdtempSync('.cache/cover-test-');
+try{
+  const path=coverTest+'/preview-1234abcd.mp4';
+  copyFileSync('docs/motion.mp4',path);
+  const auto=await thumbnail(path);
+  assert.equal((await sharp(auto).metadata()).format,'jpeg');
+  await embedThumbnail(path,900,69);
+  const bytes=await thumbnail(path);
+  assert.ok(!bytes.equals(auto));
+  const name=saveThumbnail(path,bytes,coverTest);
+  assert.equal(name,'Zynsta-1234abcd.jpg');
+  assert.ok(bytes.equals(readFileSync(coverTest+'/'+name)));
+  assert.throws(()=>saveThumbnail(path,auto,coverTest),{code:'EEXIST'});
+  console.log('Auto cover, embedded JPEG and exclusive Downloads copy passed');
+}finally{rmSync(coverTest,{recursive:true,force:true})}
+
+import {renderKey,stamp,remember,previousRender} from './render-cache.mjs';
+const cacheTest=mkdtempSync('.cache/export-test-');
+try{
+  mkdirSync(cacheTest+'/media');
+  writeFileSync(cacheTest+'/media/video.mp4','source');
+  const samplePlan={opts:{coverFrame:null},words:speech,cues:[],clips:[{from:0,length:60}]};
+  const key=renderKey(cacheTest,samplePlan);
+  samplePlan.opts.coverFrame=14;
+  assert.equal(renderKey(cacheTest,samplePlan),key);
+  assert.notEqual(renderKey(cacheTest,{...samplePlan,words:[]}),key);
+  assert.notEqual(renderKey(cacheTest,{...samplePlan,opts:{captions:false}}),key);
+  assert.notEqual(renderKey(cacheTest,{...samplePlan,cues:sample}),key);
+  writeFileSync(cacheTest+'/media/video.mp4','changed source');
+  assert.notEqual(renderKey(cacheTest,samplePlan),key);
+  const file='preview-1234abcd.mp4';
+  writeFileSync(cacheTest+'/'+file,'complete');
+  remember(cacheTest+'/last-render.json',{key,file,stamp:stamp(cacheTest+'/'+file)});
+  assert.equal(previousRender(cacheTest,key).file,file);
+  writeFileSync(cacheTest+'/'+file,'incomplete');
+  assert.equal(previousRender(cacheTest,key),null);
+  rmSync(cacheTest+'/'+file);
+  assert.equal(previousRender(cacheTest,key),null);
+  console.log('Render reuse, thumbnail changes, media and edit invalidation passed');
+}finally{rmSync(cacheTest,{recursive:true,force:true})}
+
+import {timedClips,renderFps,canvasSize} from './src/render-timing.mjs';
+const cuts=[{from:0,length:61},{from:120,length:53},{from:221,length:45}];
+for(const fps of [renderFps({}),renderFps({quickExport:true})]){
+ const timed=timedClips(cuts,fps);
+ assert.equal(timed.reduce((s,c)=>s+c.length,0),Math.round(159*fps/30));
+ assert.equal(timed[2].output,114);
+ assert.ok(Math.abs(timed[2].trim*30/fps-221)<=1);
+}
+console.log('Full and draft timing across silence cuts passed');
+for(const [ratio,width,height] of [['9:16',1080,1920],['4:5',1080,1350],['1:1',1080,1080],['16:9',1920,1080]]){
+ assert.deepEqual(canvasSize(ratio),{ratio,width,height});
+ assert.equal(width*2/3%2+height*2/3%2,0);
+}
+assert.deepEqual(canvasSize('invalid'),canvasSize('9:16'));
+assert.equal(canvasSize().ratio,'9:16');

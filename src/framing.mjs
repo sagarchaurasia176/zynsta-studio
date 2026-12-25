@@ -1,11 +1,11 @@
 // Weight nearby face samples smoothly. Fade to uncropped when confidence disappears.
-export function framing(points,time,zoom){
+export function framing(points,time,zoom,aspect=9/16){
   const nearby=points.filter(p=>Math.abs(p[0]-time)<1.25);
   if(!nearby.length)return {transform:'scale('+zoom+')',top:120};
   const weight=p=>Math.cos((time-p[0])*Math.PI/2.5)**2;
   const total=nearby.reduce((s,p)=>s+weight(p),0);
   const mean=k=>nearby.reduce((s,p)=>s+weight(p)*p[k],0)/total;
-  const ratio=mean(5)*16/9,amount=Math.min(1,total);
+  const ratio=mean(5)/aspect,amount=Math.min(1,total);
   const containW=Math.min(1,ratio),containH=Math.min(1,1/ratio);
   const cover=Math.max(ratio,1/ratio);
   const fit=Math.min(.78/(mean(3)*containW),.55/(mean(4)*containH));

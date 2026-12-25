@@ -1,4 +1,4 @@
-import {copyFileSync,constants} from 'node:fs';
+import {copyFileSync,constants,writeFileSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {join,basename} from 'node:path';
 
@@ -20,4 +20,10 @@ export async function revealDownload(file,folder=join(homedir(),'Downloads'),ope
   const path=join(folder,downloadName(file));
   if(!statSync(path).isFile())throw Error('Missing download');
   await open('/usr/bin/open',['-R',path],{timeout:8000});
+}
+
+export function saveThumbnail(file,bytes,folder=join(homedir(),'Downloads')){
+  const name=downloadName(basename(file)).replace(/\.mp4$/,'.jpg');
+  writeFileSync(join(folder,name),bytes,{flag:'wx'});
+  return name;
 }

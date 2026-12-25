@@ -1,6 +1,7 @@
 import {track,autoCues,validCues} from './director.mjs';
 import {suppress} from './audio.mjs';
-import {existsSync,readFileSync,unlinkSync} from 'node:fs';
+import {cached,remember,stamp} from './render-cache.mjs';
+import {existsSync,readFileSync,renameSync,rmSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {resolve} from 'node:path';
 export const defaults={shape:"circle",font:"Bold",denoise:true,face:true,progress:true,trim:true,normalize:true,captions:true,zoom:true,graphics:true,color:'#ffdf35'};
@@ -24,18 +25,35 @@ export function plan(dir,props,settings){
     if(r.status!==0) throw Error(r.stderr||'FFmpeg failed');
     return r.stderr;
   }
-  const log=opts.trim?ff('-i',resolve(dir,'speech.wav'),'-af','silencedetect=n=-38dB:d=0.65','-f','null','-'):'';
-  let source=resolve(dir,'media',props.peaks?'audio.m4a':'video.mp4');
-  if(opts.denoise){
-    source=resolve(dir,'clean.wav');
-    ff('-y','-i',resolve(dir,'media',props.peaks?'audio.m4a':'video.mp4'),'-vn','-ar','48000','-ac','1','-c:a','pcm_s16le',source);
-    suppress(source);
+  const cachePath=dir+'/processing.json';
+  const cache=cached(cachePath)||{};
+  let log='';
+  if(opts.trim){
+    const speech=resolve(dir,'speech.wav');
+    const key=stamp(speech);
+    log=cache.speech===key&&typeof cache.log==='string'?cache.log:ff('-i',speech,'-af','silencedetect=n=-38dB:d=0.65','-f','null','-');
+    Object.assign(cache,{speech:key,log});
   }
+  const source=resolve(dir,'media',props.peaks?'audio.m4a':'video.mp4');
+  const sourceID=stamp(source);
   if(opts.normalize||opts.denoise){
-    const filters=opts.normalize?['-af','loudnorm=I=-16:TP=-1.5:LRA=11']:[];
-    ff('-y','-i',source,'-vn',...filters,'-ar','48000','-c:a','aac','-f','mp4',resolve(dir,'media/level.m4a'));
-    if(opts.denoise)unlinkSync(source);
+    const level=resolve(dir,'media/level.m4a');
+    const key=[sourceID,opts.normalize,opts.denoise,stamp(new URL('./audio.mjs',import.meta.url)),'v1'].join('|');
+    if(cache.audio!==key||!existsSync(level)||cache.level!==stamp(level)){
+      const clean=resolve(dir,'clean-'+process.pid+'.wav'),tmp=level+'.'+process.pid+'.tmp';
+      try{
+        if(opts.denoise){
+          ff('-y','-i',source,'-vn','-ar','48000','-ac','1','-c:a','pcm_s16le',clean);
+          suppress(clean);
+        }
+        const filters=opts.normalize?['-af','loudnorm=I=-16:TP=-1.5:LRA=11']:[];
+        ff('-y','-i',opts.denoise?clean:source,'-vn',...filters,'-ar','48000','-c:a','aac','-f','mp4',tmp);
+        renameSync(tmp,level);
+        Object.assign(cache,{audio:key,level:stamp(level)});
+      }finally{rmSync(clean,{force:true});rmSync(tmp,{force:true})}
+    }
   }
+  remember(cachePath,cache);
   let faces=[],warning='';
   if(opts.face&&!props.peaks){
     try {faces=track(dir,props.duration);}

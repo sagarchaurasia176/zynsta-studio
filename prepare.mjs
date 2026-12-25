@@ -31,7 +31,7 @@ function prepareSource(path) {
     return {dir,audio,source,duration};
   }
   media('ffmpeg',[...input,'-map','0:'+video.index,'-map','0:a:0','-vf',
-    'scale=1080:1920:force_original_aspect_ratio=decrease:force_divisible_by=2',
+    'scale=1920:1920:force_original_aspect_ratio=decrease:force_divisible_by=2',
     '-pix_fmt','yuv420p','-c:v','libx264','-preset','veryfast','-crf','18','-c:a','aac',
     '-movflags','+faststart',resolve(dir,'media/video.mp4')]);
   return {dir,audio,source,duration};

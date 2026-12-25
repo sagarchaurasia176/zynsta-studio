@@ -45,7 +45,7 @@ function finishTask(){
 }
 const wave=$('#wave canvas'),ctx=wave.getContext('2d');
 function drawWave(){
- const ratio=$('#progress').value/1000, w=wave.clientWidth,h=wave.clientHeight;
+ const ratio=$('#seekBar').value/1000, w=wave.clientWidth,h=wave.clientHeight;
  if(!w||!h)return;
  if(wave.width!==2*w||wave.height!==2*h){wave.width=w*2;wave.height=h*2}
  ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,w,h);
@@ -58,6 +58,14 @@ function drawWave(){
   const size=3+v*(h-10);
   ctx.fillStyle=x<ratio*w?'#c2f970':'#54575d';
   ctx.fillRect(x,(h-size)/2,2.4,size);
+ }
+ if(trimmed){
+  let boundary=0;
+  ctx.fillStyle='#b8a2ff';
+  for(let i=0;i<activeClips.length-1;i++){
+   boundary+=activeClips[i].length;
+   ctx.fillRect(Math.round(w*boundary/frames),0,2,6);
+  }
  }
  ctx.fillStyle='#c2f970';ctx.fillRect(ratio*(w-2),0,2,h);
 }
@@ -128,7 +136,19 @@ video.onratechange=()=>{
 };
 
 const transcript=$('#textPanel'),drawerButton=$('#toggleTranscript');
+const toolsPanel=$('#settings'),toolsButton=$('#toggleTools');
+const narrow=matchMedia('(max-width:900px)');
+function showTools(open,focus=true){
+ if(open&&narrow.matches&&!transcript.hidden)showTranscript(false);
+ toolsPanel.hidden=!open;
+ toolsButton.setAttribute('aria-expanded',String(open));
+ if(focus)(open?$('#closeTools'):toolsButton).focus({preventScroll:true});
+}
+toolsButton.onclick=()=>showTools(toolsPanel.hidden);
+$('#closeTools').onclick=()=>showTools(false);
+narrow.onchange=()=>{if(narrow.matches&&!transcript.hidden)showTools(false,false)};
 function showTranscript(open){
+ if(open&&narrow.matches)showTools(false,false);
  transcript.hidden=!open;
  drawerButton.setAttribute('aria-expanded',String(open));
  if(open){
@@ -140,12 +160,56 @@ function showTranscript(open){
 drawerButton.onclick=()=>showTranscript(transcript.hidden);
 $('#closeTranscript').onclick=()=>showTranscript(false);
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&!transcript.hidden&&!$('dialog[open]')&&!document.fullscreenElement&&!loading)showTranscript(false);
+ if(e.key!=='Escape'||$('dialog[open]')||document.fullscreenElement||loading)return;
+ if(!toolsPanel.hidden&&(transcript.hidden||toolsPanel.contains(e.target)))showTools(false);
+ else if(!transcript.hidden)showTranscript(false);
 });
 
-function showExportReady({id,file,saved}){
+let coverFrame=null;
+function updateCover(file){
+ const automatic=coverFrame===null;
+ $('#autoCover').setAttribute('aria-pressed',String(automatic));
+ $('#pickCover').setAttribute('aria-pressed',String(!automatic));
+ $('#pickCover').disabled=!isLive();
+ $('#coverMode').textContent=!isLive()?'Choose a frame in Edited preview':automatic?'A clear frame is picked on export':'Selected at '+fmt(coverFrame/30)+' · frame '+coverFrame;
+ $('#viewCover').hidden=!file;
+ $('#viewCover').textContent=isLive()||!versions.value?'Last exported thumbnail':'View exported thumbnail';
+ $('#viewCover').onclick=()=>{
+  const url='/thumbnail?'+new URLSearchParams({id:current,file});
+  const img=$('#coverLarge');
+  video.pause();draft.pause();
+  img.hidden=true;$('#getCover').hidden=true;
+  $('#coverStatus').textContent='Loading thumbnail…';
+  img.onload=()=>{
+   img.hidden=false;$('#getCover').hidden=false;
+   $('#coverStatus').textContent=img.naturalWidth+' × '+img.naturalHeight+' · JPEG';
+  };
+  img.onerror=()=>$('#coverStatus').textContent='Thumbnail unavailable. Try exporting again.';
+  img.src=url;$('#getCover').href=url+'&download=1';
+  $('#coverDialog').showModal();
+ };
+}
+$('#closeCover').onclick=()=>$('#coverDialog').close();
+function selectCover(frame){
+ coverFrame=frame;
+ dirty=true;$('#save').classList.add('changed');
+ updateCover(isLive()||!versions.value?take.outputs[0]:versions.value);
+}
+$('#autoCover').onclick=()=>selectCover(null);
+$('#pickCover').onclick=()=>{
+ draft.pause();
+ selectCover(draft.frame);
+ statusText('Thumbnail selected · Export MP4 to include it');
+};
+function showExportReady({id,file,saved,jpg,embedded}){
  const dialog=$('#exportReady'),info=$('#readyInfo'),reveal=$('#revealReady'),save=$('#saveReady');
  const query=new URLSearchParams({id,file});
+ const cover='/thumbnail?'+query;
+ $('#coverSmall').hidden=false;
+ $('#coverSmall').onerror=()=>$('#coverSmall').hidden=true;
+ $('#coverSmall').src=cover;
+ $('#saveCover').href=cover+'&download=1';
+ $('#thumbInfo').textContent=(embedded?'Embedded in MP4. ':'Separate image only. ')+(jpg?'JPEG saved to Downloads.':'Download the JPEG below.');
  save.href='/download?'+query;
  save.download=file.replace('preview-','Zynsta-');
  save.hidden=!!saved;
@@ -173,7 +237,7 @@ function showExportReady({id,file,saved}){
 }
 
 // Collapse tools without unmounting their inputs or losing edits.
-for(const [id,glyph] of Object.entries({visual:'camera',motionGroup:'layers',captionsGroup:'captions',audioGroup:'audio'})){
+for(const [id,glyph] of Object.entries({visual:'camera',coverGroup:'photo',motionGroup:'layers',captionsGroup:'captions',audioGroup:'audio'})){
  const heading=$('#'+id+' h3'),button=document.createElement('button');
  button.innerHTML=icon(glyph)+heading.textContent+icon('down');
  button.setAttribute('aria-expanded','true');
@@ -209,7 +273,8 @@ findText.oninput=()=>{
   row.hidden=!row.lastElementChild.textContent.toLowerCase().includes(query);
   if(!row.hidden)count++;
  }
- $('#findCount').textContent=query?(count?count+' found':'No matches'):'';
+ $('#findCount').textContent=query?(count?count+(count===1?' line':' lines'):'No matches'):'';
+ updateCorrection();
  $('#lines').scrollTop=0;
 };
 findText.onkeydown=e=>{
@@ -219,21 +284,161 @@ findText.onkeydown=e=>{
  }
 };
 const hint=$('#hoverTime');
-wave.onpointermove=e=>{
+function hoverPhrase(seconds){
+ if(!take||(!isLive()&&versions.value))return '';
+ const time=isLive()?sourceFrame(Math.floor(seconds*30))/30:seconds;
+ const words=take.words;
+ const i=words.findIndex(w=>w.timestamp[0]!=null&&(w.timestamp[1]??w.timestamp[0]+.35)>=time);
+ if(i<0||words[i].timestamp[0]-time>.55)return '';
+ const node=$('#lines span[data-index="'+i+'"]');
+ return node?.parentElement.textContent.trim()||'';
+}
+$('#wave').onpointermove=e=>{
  const box=wave.getBoundingClientRect();
  const duration=isLive()?activeClips?.reduce((n,c)=>n+c.length,0)/30:video.duration;
  if(!duration)return;
  const x=Math.min(box.width,Math.max(0,e.clientX-box.left));
- hint.value=fmt(duration*x/box.width);
- hint.style.left=Math.max(25,Math.min(box.width-25,x))+'px';
+ const seconds=duration*x/box.width;
+ const phrase=hoverPhrase(seconds);
+ const stamp=document.createElement('strong');
+ stamp.textContent=fmt(seconds);
+ hint.replaceChildren(stamp);
+ if(phrase){
+  const line=document.createElement('span');
+  line.textContent=phrase;
+  hint.append(line);
+ }
  hint.hidden=false;
+ const half=hint.offsetWidth/2;
+ hint.style.left=Math.max(half+8-box.left,Math.min(innerWidth-half-8-box.left,x))+'px';
 };
-wave.onpointerleave=wave.onpointerup=()=>hint.hidden=true;
+$('#wave').onpointerleave=$('#wave').onpointerup=()=>hint.hidden=true;
 document.addEventListener('keydown',e=>{
- if(loading||!take||$('dialog[open]')||e.target.isContentEditable||e.target.matches('input,select,textarea'))return;
+ if(loading||!take||$('dialog[open]'))return;
  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'){
   e.preventDefault();$('#save').click();
+  return;
+ }
+ if(e.target.isContentEditable||e.target.matches('input,select,textarea'))return;
+ if(e.key.toLowerCase()==='b'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.repeat&&(isLive()||!versions.value)){
+  e.preventDefault();
+  versions.value=isLive()?'':'live';
+  versions.onchange();
+ }else if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
+  e.preventDefault();
+  showTranscript(true);
+  findText.focus();
+  findText.select();
  }else if(e.target===document.body&&['ArrowLeft','ArrowRight'].includes(e.key)){
   e.preventDefault();skip(e.key==='ArrowLeft'?-5:5);
  }
+});
+
+// Keep the original word nodes and timestamps intact during bulk corrections.
+let lastCorrection=[];
+function resetCorrections(){
+ lastCorrection=[];
+ $('#undoReplace').hidden=true;
+ $('#replaceText').value='';
+ findText.value='';
+ $('#findCount').textContent='';
+ $('#correction').hidden=true;
+}
+function matchesForCorrection(){
+ const query=findText.value.trim();
+ if(!query||/\s/.test(query))return [];
+ const escaped=query.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ const pattern=new RegExp('(?<![\\p{L}\\p{M}\\p{N}_])'+escaped+'(?![\\p{L}\\p{M}\\p{N}_])','giu');
+ const replacement=$('#replaceText').value.trim();
+ const edits=[];
+ for(const node of document.querySelectorAll('#lines span[data-index]')){
+  const before=node.textContent;
+  const after=before.replace(pattern,()=>replacement);
+  if(before!==after)edits.push({node,before,after});
+ }
+ return edits;
+}
+function updateCorrection(){
+ const query=findText.value.trim();
+ $('#correction').hidden=!query||/\s/.test(query);
+ const count=matchesForCorrection().length;
+ $('#replaceAll').disabled=!count||!$('#replaceText').value.trim();
+ $('#replaceAll').textContent=count?'Replace all ('+count+')':'Replace';
+}
+$('#replaceText').oninput=updateCorrection;
+function applyCorrection(undo){
+ const changes=undo?lastCorrection:matchesForCorrection();
+ if(!changes.length||(!undo&&!$('#replaceText').value.trim()))return;
+ for(const {node,before,after} of changes){
+  if(node.textContent===(undo?after:before))node.textContent=undo?before:after;
+ }
+ lastCorrection=undo?[]:changes;
+ $('#undoReplace').hidden=undo;
+ $('#replaceText').value='';
+ findText.value='';
+ findText.oninput();
+ $('#lines').dispatchEvent(new Event('input',{bubbles:true}));
+ statusText(undo?'Replacement undone':'Transcript updated · Save edits to keep changes');
+}
+$('#replaceAll').onclick=()=>applyCorrection(false);
+$('#undoReplace').onclick=()=>applyCorrection(true);
+$('#lines').addEventListener('input',updateCorrection);
+
+function subtitleTime(seconds){
+ return new Date(Math.round(seconds*1000)).toISOString().slice(11,23).replace('.',',');
+}
+// Sample the same source frames and four-word groups as Edit.jsx.
+function subtitleFile(words,clips,fps){
+ const rows=[];
+ let offset=0,index=0,previous=null;
+ for(const clip of clips){
+  const first=Math.round(offset*fps/30);
+  offset+=clip.length;
+  const limit=Math.round(offset*fps/30);
+  for(let frame=first;frame<limit;frame++){
+   const time=clip.from/30+(frame-first)/fps;
+   while(index+1<words.length&&words[index+1].timestamp[0]<=time)index++;
+   const word=words[index];
+   if(!word)break;
+   const [start,end]=word.timestamp;
+   if(start==null||time<start||time>=(end??start+.35)+.16){previous=null;continue}
+   const key=word.phrase==null?'w'+Math.floor(index/4):'p'+word.phrase;
+   if(previous?.key!==key){
+    const base=index-index%4;
+    const group=word.phrase==null?words.slice(base,base+4):words.filter(w=>w.phrase===word.phrase);
+    const text=group.map(w=>w.text.trim()).join(' ').replace(/\s+/g,' ').trim();
+    previous={key,start:frame/fps,text};
+    if(text)rows.push(previous);
+   }
+   previous.end=(frame+1)/fps;
+  }
+ }
+ return rows.map((r,i)=>[i+1,subtitleTime(r.start)+' --> '+subtitleTime(r.end),r.text,''].join('\n')).join('\n');
+}
+function downloadTranscript(srt){
+ if(!take)return;
+ const nodes=document.querySelectorAll('#lines span[data-index]');
+ const words=take.words.map((w,i)=>({...w,text:nodes[i].textContent}));
+ const trim=$('#trim').checked;
+ if(srt&&trim&&(!take.settings.trim||!take.clips?.length)){
+  statusText('Save edits to calculate caption timing first');
+  return;
+ }
+ const clips=trim?take.clips:[{from:0,length:Math.ceil(take.duration*30)}];
+ const content=srt?subtitleFile(words,clips,$('#exportSize').value==='720'?15:30):
+  words.map(w=>w.text.trim()).filter(Boolean).join(' ');
+ if(!content)return statusText('No transcript to download');
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}));
+ link.download=current+(srt?'.srt':'.txt');
+ link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
+$('#getText').onclick=()=>downloadTranscript(false);
+$('#getSrt').onclick=()=>downloadTranscript(true);
+
+window.addEventListener('beforeunload',event=>{
+ if(!dirty)return;
+ event.preventDefault();
+ event.returnValue=true;
 });

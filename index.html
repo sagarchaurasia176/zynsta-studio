@@ -21,11 +21,16 @@
 <section id=textPanel hidden aria-label="Transcript">
 <div class=bar><h2 data-icon=text>Transcript</h2><span class="tag push">English</span><button class=ghost id=closeTranscript aria-label="Close transcript" title="Close transcript (Esc)">×</button></div>
 <div class=findBox><input id=findText type=search placeholder="Find in transcript" aria-label="Find in transcript"><small id=findCount role=status></small></div>
+<div class="correction" id=correction hidden>
+<input id=replaceText placeholder="Replace whole word with…" aria-label="Replacement text" maxlength=80>
+<button id=replaceAll disabled>Replace</button>
+</div>
 <div id=lines></div>
-<div class=hint>Click a word to edit or a timestamp to play.</div>
+<div class=hint>Click a word to edit or a timestamp to play.
+<div class=transcriptActions><button id=undoReplace hidden>Undo replace</button><button id=getText title="Download transcript">↓ TXT</button><button id=getSrt title="Download timed captions">↓ SRT</button></div></div>
 </section>
 <section id=stage>
-<div class=bar><select id=versions aria-label="Version"></select><button class=danger id=deleteExport hidden>Delete export</button><div class=row><span class=format>9:16 · 1080p</span><button id=mute class=ghost aria-label="Mute" title="Mute"></button><button id=expand class=ghost data-icon=expand aria-label="Fullscreen" title="Fullscreen"></button></div></div>
+<div class=bar><select id=versions title="Press B to compare original and edited video at this moment" aria-label="Version"></select><button class=danger id=deleteExport hidden>Delete export</button><div class=row><span class=format>9:16 · 1080p</span><button id=mute class=ghost aria-label="Mute" title="Mute"></button><button id=expand class=ghost data-icon=expand aria-label="Fullscreen" title="Fullscreen"></button></div></div>
 <div id=canvas>
 <div id=empty hidden>
 <div class=filmArt aria-hidden=true><span data-icon=play></span></div>
@@ -37,9 +42,19 @@
 <div id=live hidden></div><video id=source hidden controls playsinline></video>
 </div></section>
 <section id=settings>
-<div class=bar><h2 data-icon=sliders>Editing tools</h2><span class=tag>LinkedIn</span></div>
+<div class=bar><h2 data-icon=sliders>Editing tools</h2><span class="tag push">LinkedIn</span><button class=ghost id=closeTools aria-label="Close editing tools" title="Close editing tools">×</button></div>
 <div class=scroll id=controls>
-<div class=group id=visual><h3>Video</h3><label>Presenter<select id=shape><option value=circle>Circle</option><option value=box>Rounded box</option></select></label></div>
+<div class=group id=visual><h3>Video</h3><label>Aspect ratio<select id=aspect>
+<option value="9:16">9:16 · Vertical</option>
+<option value="4:5">4:5 · Portrait</option>
+<option value="1:1">1:1 · Square</option>
+<option value="16:9">16:9 · Landscape</option>
+</select></label><label>Export size<select id=exportSize><option value="1080">1080p · 30 fps</option><option value="720">720p · 15 fps draft</option></select></label><label>Presenter<select id=shape><option value=circle>Circle</option><option value=box>Rounded box</option></select></label></div>
+<div class=group id=coverGroup><h3>Thumbnail</h3>
+<div class=coverActions><button id=autoCover aria-pressed=true>Auto</button><button id=pickCover title="Pause Edited preview to choose this frame">Use frame</button></div>
+<small id=coverMode>Choose a clear frame on export</small>
+<button id=viewCover data-icon=photo hidden>View exported thumbnail</button>
+</div>
 <div class=group id=motionGroup><h3>Motion</h3><div id=motionActions><button id=openMotion data-icon=layers>Motion editor<span id=motionCount>0</span></button>
 <button id=quickImage data-icon=photo title="Add image" aria-label="Add image"></button></div></div>
 <div class=group id=captionsGroup><h3>Captions</h3><label>Typeface<select id=font><option>Bold</option><option>Editorial</option><option>Mono</option></select></label><div class=palette><label for=color>Accent color</label><div id=swatches></div><input type=color id=color title="Custom accent color"></div></div>
@@ -51,12 +66,19 @@
 <select id=speed aria-label="Playback speed" title="Playback speed · preview only">
 <option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option>
 </select></div>
-<small id=clock>00:00 / 00:00</small><div id=wave><output id=hoverTime hidden></output><canvas aria-hidden=true></canvas><input id=progress type=range min=0 max=1000 value=0 aria-label="Seek"></div>
-<strong role=status id=status>Studio ready</strong></footer>
+<small id=clock>00:00 / 00:00</small><div id=wave><output id=hoverTime hidden></output><canvas aria-hidden=true></canvas><input id=seekBar type=range min=0 max=1000 value=0 aria-label="Seek"></div>
+<strong role=status id=status>Studio ready</strong>
+<button id=toggleTools data-icon=sliders aria-expanded=true aria-controls=settings aria-label="Editing tools" title="Editing tools"><span>Tools</span></button></footer>
 <div id=loader hidden role=status aria-live=polite><div id=loadingCard><div class=spinner></div><strong id=task>Opening studio…</strong><div id=meter><div></div></div><small id=elapsed></small></div></div>
+<dialog id=coverDialog aria-labelledby=coverTitle>
+<div class=row><h2 id=coverTitle>Exported thumbnail</h2><button class=push id=closeCover>Close</button></div>
+<img id=coverLarge alt="Thumbnail from this export"><p id=coverStatus role=status></p>
+<a class=primary id=getCover download>Download JPEG</a>
+</dialog>
 <dialog id=exportReady aria-labelledby=readyTitle aria-describedby=readyInfo>
 <div class=row><span class=successMark aria-hidden=true>✓</span><h2 id=readyTitle>Your video is ready</h2></div>
 <p id=readyInfo role=status></p>
+<div id=readyCover><img id=coverSmall alt="Video cover"><div><strong>Thumbnail</strong><p id=thumbInfo></p><a id=saveCover download>Download JPEG</a></div></div>
 <div class=row><button id=closeReady autofocus>Done</button>
 <button id=revealReady class="primary push" data-icon=folder>Show in Finder</button>
 <a id=saveReady class="primary push" download>Download MP4</a></div>
@@ -137,18 +159,22 @@ async function init(id,exported=true){
 async function loadProject(id,exported){
  await refreshLibrary(id);
  enableEditor(!!list.value);
- $('#findText').value='';$('#findCount').textContent='';
+ resetCorrections();
  if(!list.value){
    current=null;take=null;dirty=false;timeline=null;draft.hide();video.pause();video.removeAttribute('src');video.load();
    $('#lines').replaceChildren();versions.replaceChildren();
    for(const key of ['source','live','download','deleteExport'])$('#'+key).hidden=true;
    $('#empty').hidden=false;$('#model').textContent='';$('#brief').value='';$('#motionCount').textContent='0';
-   $('#clock').textContent='00:00';$('#progress').value=0;drawWave();
+   $('#clock').textContent='00:00';$('#seekBar').value=0;drawWave();
    return;
  }
- if(current!==list.value){$('#brief').value='';$('#progress').value=0;$('#clock').textContent='00:00';}
+ if(current!==list.value){$('#brief').value='';$('#seekBar').value=0;$('#clock').textContent='00:00';}
  current=list.value;
  take=await get('/take?id='+list.value);
+ $('#aspect').value=draft.canvasSize(take.settings.aspect).ratio;
+ $('#exportSize').value=take.settings.quickExport?'720':'1080';
+ updateSize();
+ coverFrame=take.settings.coverFrame??null;
  loadCards(take.cues,take.manual);
  if(take.warning)statusText(take.warning);
  $('#empty').hidden=true;video.hidden=false;
@@ -176,33 +202,55 @@ async function loadProject(id,exported){
  dirty=false;$('#save').classList.remove('changed');drawWave();
  if(versions.value==='live')await prepareLive();
 }
-function playVersion(){
+function playVersion(prepare=false,source=null){
+ versions.dataset.previous=versions.value;
+ video.onloadedmetadata=null;
  video.pause();playing(false);resetSound();
  const live=versions.value==='live';
  $('#deleteExport').hidden=live||!versions.value;
  video.hidden=live;$('#live').hidden=!live;
  const link=$('#download');
  const file=live||!versions.value?take.outputs[0]:versions.value;
+ updateCover(file);
  link.hidden=!file;
  if(file){
   link.href='/download?id='+current+'&file='+file;
   link.download=file.replace('preview-','Zynsta-');
   link.title=live||!versions.value?'Download last export':'Download MP4';link.setAttribute('aria-label',link.title);
  }
- if(live){if(timeline)showLive();else if(take&&arguments[0]===true)prepareLive();return}
+ if(live){if(timeline)showLive(source);else if(take&&prepare===true)prepareLive(source);return}
  draft.hide();
+ if(source!=null)video.onloadedmetadata=()=>{
+  video.onloadedmetadata=null;
+  video.currentTime=Math.min(source/30,video.duration);
+ };
  video.preload='auto';
  video.src='/media?id='+list.value+'&file='+versions.value;
 
 }
-versions.onchange=()=>playVersion(true);
+versions.onchange=()=>{
+ const previous=versions.dataset.previous;
+ // Earlier exports can have different cuts. Only map the current edit.
+ if(previous==='live'&&!versions.value&&timeline){
+  playVersion(true,sourceFrame(draft.frame));
+ }else if(previous===''&&versions.value==='live'){
+  playVersion(true,video.currentTime*30);
+ }else playVersion(true);
+};
 video.ontimeupdate=()=>{if(versions.value==='live')return;
  $('#clock').textContent=fmt(video.currentTime)+' / '+fmt(video.duration||0);
- $('#progress').value=video.currentTime/video.duration*1000||0;
+ $('#seekBar').value=video.currentTime/video.duration*1000||0;
  const active=versions.value?-1:take.words.findIndex(w=>video.currentTime>=w.timestamp[0]&&video.currentTime<w.timestamp[1]);
  drawWave();follow(active);
 };
-$('#progress').oninput=e=>{drawWave();if(versions.value==='live')draft.seek(e.target.value/1000*(activeClips||[]).reduce((a,c)=>a+c.length,0));else if(video.duration)video.currentTime=e.target.value/1000*video.duration};
+$('#seekBar').oninput=e=>{
+ const ratio=e.target.valueAsNumber/1000;
+ drawWave();
+ if(versions.value==='live'){
+  const total=(activeClips||[]).reduce((n,c)=>n+c.length,0);
+  if(total)draft.seek(ratio*(total-1));
+ }else if(video.duration)video.currentTime=ratio*video.duration;
+};
 function statusText(s,error=false){
  $('#status').textContent=s;
  $('#status').classList.toggle('error',error);
@@ -236,10 +284,26 @@ async function run(path,body){
 function edit(action){
  if(!take)return;
  const texts=Array.from(document.querySelectorAll('article span'),w=>w.textContent);
- const settings={shape:$('#shape').value,font:$('#font').value,color:$('#color').value};
+ const settings={aspect:$('#aspect').value,quickExport:$('#exportSize').value==='720',coverFrame,shape:$('#shape').value,font:$('#font').value,color:$('#color').value};
  for(const k in fields)settings[k]=$('#'+k).checked;
  return run('/'+action+'?id='+current,JSON.stringify({texts,settings,cues:manual?readCards():null}));
 }
+function updateSize(){
+ const size=$('#exportSize').value;
+ const {width,height,ratio}=draft.canvasSize($('#aspect').value);
+ const dimensions=width*size/1080+' × '+height*size/1080;
+ $('#live').style.setProperty('--ratio',width/height);
+ $('#stage').dataset.aspect=ratio;
+ $('.format').textContent=ratio+' · '+dimensions;
+ $('#render').title='Export '+dimensions+' MP4';
+ $('#exportSize').title=dimensions;
+ $('#render').lastChild.textContent=size==='720'?'Export 720p':'Export MP4';
+}
+$('#aspect').oninput=updateSize;
+$('#exportSize').onchange=updateSize;
+video.addEventListener('loadedmetadata',()=>{
+ if(video.videoHeight)video.style.setProperty('--ratio',video.videoWidth/video.videoHeight);
+});
 $('#save').onclick=()=>edit('save');$('#render').onclick=()=>edit('render');
 $('main').oninput=e=>{if(e.target.closest('#controls,#lines')){dirty=true;$('#save').classList.add('changed')}};
 async function keepChanges(){
