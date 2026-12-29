@@ -37,3 +37,13 @@ export function matchPhrase(words,phrase){
   return Number.isFinite(at)?[at]:[];
  });
 }
+
+// Motion runs on a normalized 3.35 second clock. Prefer the actual first
+// mention of each step, allowing enough time for the last label to appear.
+export function revealTimes(cue,words,duration){
+ if(!['flow','compare','list'].includes(cue.type)||cue.items.length<2||cue.items.length>3)return;
+ const nearby=words.filter(w=>w.timestamp[0]>=cue.at-.4&&w.timestamp[0]<cue.at+duration);
+ const starts=cue.items.map(item=>matchPhrase(nearby,item)[0]);
+ if(starts.some((at,i)=>!Number.isFinite(at)||(i>0&&at<=starts[i-1])))return;
+ return starts.map(at=>Math.max(0,Math.min(2.65,(at-cue.at)*3.35/duration)));
+}

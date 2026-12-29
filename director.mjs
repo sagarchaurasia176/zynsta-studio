@@ -1,3 +1,4 @@
+import {lessons,layouts} from './src/sequence.mjs';
 import {sections,storyTypes} from './src/explain.mjs';
 import {readFileSync,existsSync,writeFileSync,mkdirSync,statSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
@@ -13,15 +14,15 @@ export function track(dir,duration){
   return points;
 }
 
-export const types=[...storyTypes,...sections,'image','flow','network','metric','terminal','title','compare','list','tokens','bars'];
+export const types=[...lessons,...storyTypes,...sections,'upload','download','editing','search','image','flow','network','metric','terminal','title','compare','list','tokens','bars'];
 export function validCues(cues,duration){
   if(!Array.isArray(cues)||cues.length>150)throw Error('Check motion plan length');
-  return cues.map(({at,type,title,items=[]})=>{
+  return cues.map(({at,type,title,items=[],autoTitle,autoItems,layout})=>{
     if(!Number.isFinite(at)||at<0||at>=duration||!types.includes(type)||typeof title!=='string'||title.length>54||
       !Array.isArray(items)||items.length>4||items.some(x=>typeof x!=='string'||x.length>32))
       throw Error('Check card time, type and text');
     if(type==='image'&&(items.length!==1||! /^[a-f0-9]{20}$/.test(items[0])))throw Error('Invalid image reference');
-    return {at,type,title,items};
+    return {at,type,title,items,...(layouts.includes(layout)?{layout}:{}),...(autoTitle===true?{autoTitle:true}:{}),...(autoItems===true&&type!=='image'?{autoItems:true}:{})};
   }).sort((a,b)=>a.at-b.at);
 }
 // Use these terms to recognize concepts, never to fill in missing steps.
@@ -83,7 +84,9 @@ export function autoCues(words){
     if(/^\d{1,3}%$/.test(key)&&Number(key.slice(0,-1))<=100){
       cues.push({at,type:'metric',title:key,items:[]});last=at;continue;
     }
-    const style=topic(key);
+    const action=/^upload/i.test(key)?'upload':/^download/i.test(key)?'download':
+      /^search/i.test(key)?'search':/^(edit|trim|timeline)/i.test(key)?'editing':null;
+    const style=topic(key)||action;
     if(!style)continue;
     // Stay inside one spoken sentence. Never invent dashboard steps, prices,
     // implementation details or a specific example from a lone keyword.
@@ -91,7 +94,7 @@ export function autoCues(words){
     let sequence=false;
     for(let j=i;j<words.length&&j<i+18;j++){
       const start=words[j].timestamp[0];
-      if(!Number.isFinite(start)||start-at>5)break;
+      if(!Number.isFinite(start)||start-at>5||(j>i&&start-(words[j-1].timestamp[1]??words[j-1].timestamp[0])>2.5))break;
       if(/^(then|next|finally)$/i.test(clean[j]))sequence=true;
       if(topic(clean[j])&&clean[j].length<=16&&!items.some(x=>x.toLowerCase()===clean[j].toLowerCase()))items.push(clean[j]);
       if(items.length===3||/[.!?]$/.test(words[j].text.trim()))break;
@@ -99,6 +102,8 @@ export function autoCues(words){
     if(items.length>=2){
       const type=sequence?'flow':'list';
       cues.push({at,type,title:'',items});
+    }else if(action&&key.length<=32){
+      cues.push({at,type:action,title:key,items:[]});
     }else if(style==='network'||style==='bars'){
       cues.push({at,type:style,title:key,items:[]});
     }else continue;

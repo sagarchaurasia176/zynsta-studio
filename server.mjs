@@ -1,3 +1,6 @@
+import {importMusic,musicSettings,isMusic} from './music.mjs';
+import {looks} from './src/sequence.mjs';
+import {completeCues} from './src/speech.mjs';
 import {remember as save} from './render-cache.mjs';
 import {canvasSize} from './src/render-timing.mjs';
 import {thumbnail} from './thumbnail.mjs';
@@ -18,9 +21,10 @@ import {receive,supported,formats} from './import.mjs';
 import {spawn} from 'node:child_process';
 import {basename,extname,resolve} from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {defaults} from './timeline.mjs';
+import {autoEdit} from './auto-edit.mjs';
+import {defaults,clips} from './timeline.mjs';
 
-import {importImage} from './images.mjs';
+import {importImage,findPhoto} from './images.mjs';
 const host='127.0.0.1:4317';
 const read=p=>JSON.parse(readFileSync(p,'utf8'));
 // Byte-range requests must not enumerate or sort the entire library.
@@ -126,14 +130,35 @@ const server=createServer(async(req,res)=>{
     if(route==='/motion-ui.js')return res.writeHead(200,{'Content-Type':'text/javascript'}).end(readFileSync('motion-ui.js'));
     if(route==='/demo')return stream(req,res,'docs/motion.mp4');
     if(route==='/job')return send(job);
+    if(route==='/capabilities')return send({autoEdit:true,director:true});
     if(route==='/list')return send(projectIndex().map(({id,created})=>{
       const folder=resolve('projects',id);
-      const {source,duration}=read(folder+'/review.json');
-      const name=basename(source).replace(/^[0-9a-f]{8}-/,'');
+      const {source,duration,displayName}=read(folder+'/review.json');
+      const name=displayName||basename(source).replace(/^[0-9a-f]{8}-/,'');
       return {id,name,duration,folder,source,created,
         exports:readdirSync(folder).filter(f=>/^preview-[a-f0-9]+\.mp4$/.test(f)).length};
     }));
     if(!['/upload','/choose'].includes(route)&&!projectReview(id))return res.writeHead(404).end();
+    if(route==='/find-photo'&&req.method==='POST'){
+      if(job.busy)return send({error:'Wait for processing to finish.'});
+      job.busy=true;
+      try{
+        const {query,skip}=await body(req);
+        const photo=await findPhoto(dir,query,skip);
+        save(dir+'/'+photo.asset+'.source.json',photo);
+        return send(photo);
+      }catch{return send({error:'No usable result. Retry or upload a photo.'})}
+      finally{job.busy=false}
+    }
+    if(route==='/music'&&req.method==='POST'){
+      if(job.busy)return send({error:'Wait for the current task to finish.'});
+      job={busy:true,id,message:'Importing background music…'};
+      try{
+        const music=await importMusic(dir,req,basename(url.searchParams.get('name')||''),read(dir+'/review.json').duration,job);
+        return send({music});
+      }catch(e){return send({error:e.message})}
+      finally{job.busy=false}
+    }
     if(route==='/image'&&req.method==='POST'){
       if(job.busy)return send({error:'Wait for processing to finish.'});
       job.busy=true;
@@ -174,8 +199,8 @@ const server=createServer(async(req,res)=>{
       const manual=existsSync(dir+'/motion.json');
       const timeline=existsSync(dir+'/timeline.json')?read(dir+'/timeline.json'):null;
       const waveform=audioPeaks(dir);
-      const automatic=autoCues(words);
-      return send({automatic,clips:timeline?.clips,waveform,outputs,manual,cues:manual?read(dir+'/motion.json'):automatic,warning:timeline?.warning||'',model:info.model,duration:info.duration,words:read(dir+'/transcript.json').chunks,settings:{...defaults,...(existsSync(dir+'/settings.json')?read(dir+'/settings.json'):{})}});
+      const automatic=completeCues(autoCues(words),words);
+      return send({automatic,clips:timeline?.clips,waveform,outputs,manual,cues:manual?completeCues(read(dir+'/motion.json'),words):automatic,warning:timeline?.warning||'',model:info.model,duration:info.duration,words:read(dir+'/transcript.json').chunks,settings:{...defaults,...(existsSync(dir+'/settings.json')?read(dir+'/settings.json'):{})}});
     }
     if(route==='/reveal'&&req.method==='POST'){
       const file=url.searchParams.get('file');
@@ -205,11 +230,17 @@ const server=createServer(async(req,res)=>{
         res.writeHead(200,{'Content-Type':'image/webp'});
         return createReadStream(dir+'/media/'+file).pipe(res);
       }
+      if(isMusic(file)&&lstatSync(dir+'/media/'+file,{throwIfNoEntry:false})?.isFile())return stream(req,res,dir+'/media/'+file);
       if(['level.m4a','video.mp4','audio.m4a'].includes(file)&&existsSync(dir+'/media/'+file))return stream(req,res,dir+'/media/'+file);
       if(file&&!/^preview-[\da-f]+\.mp4$/.test(file))return res.writeHead(404).end();
       return stream(req,res,dir+'/'+(file||(existsSync(dir+'/media/audio.m4a')?'media/audio.m4a':'media/video.mp4')));
     }
-    if(req.method!=='POST'||job.busy||!['/upload','/choose','/save','/render','/suggest'].includes(route))return res.writeHead(409).end();
+    if(!['/upload','/choose','/save','/render','/suggest','/auto'].includes(route))return res.writeHead(404).end();
+    if(req.method!=='POST')return res.writeHead(405,{Allow:'POST'}).end();
+    if(job.busy){
+      res.writeHead(409,{'Retry-After':'1','Content-Type':'application/json'});
+      return send({error:true,message:'Wait for the current task to finish.'});
+    }
     job={busy:true,message:'Preparing…',id};
     try{
       if(route==='/upload'||route==='/choose'){
@@ -242,7 +273,8 @@ const server=createServer(async(req,res)=>{
         }
         job.id=basename(readFileSync('projects/latest','utf8'));
       }else{
-        const {texts,settings,cues,brief,images=[]}=await body(req);
+        const {texts,settings,cues:submitted,brief,storyboard=false,images=[],assets=[],local=false}=await body(req);
+        let cues=submitted;
         const t=read(dir+'/transcript.json');
         if(texts.length!==t.chunks.length||texts.some(x=>typeof x!=='string'||x.length>200))throw Error('Check captions');
         const duration=read(dir+'/review.json').duration;
@@ -252,15 +284,40 @@ const server=createServer(async(req,res)=>{
         });
         if(route==='/suggest'){
           job.message='Planning with Codex…';
-          try{job.cues=await suggest(t.chunks.map((w,i)=>({...w,text:texts[i]})),duration,String(brief),undefined,checked(images).filter(c=>c.type==="image"));}
+          try{const result=await suggest(t.chunks.map((w,i)=>({...w,text:texts[i]})),duration,String(brief),undefined,checked(images).filter(c=>c.type==="image"),storyboard);
+            if(storyboard)Object.assign(job,result);
+            else job.cues=result;
+          }
           catch{throw Error('Codex unavailable or invalid plan. Check CLI sign-in or use automatic cards.');}
           job.busy=false;job.message='Review the proposed cards';
           return send(job);
         }
-        if(cues!=null)save(dir+'/motion.json',checked(cues));
+        // Older open tabs omit music. Only an explicit null removes the saved track.
+        const music=musicSettings(dir,Object.hasOwn(settings,'music')?settings.music:
+          existsSync(dir+'/settings.json')?read(dir+'/settings.json').music:null);
+        const look=looks.includes(settings.look)?settings.look:route==='/auto'?'technical':'classic';
+        const intensity=[1,2,3].includes(settings.intensity)?settings.intensity:2;
+        if(route==='/auto'){
+          if(!Array.isArray(assets)||assets.length>16||assets.some(id=>typeof id!=='string'||!(/^[a-f0-9]{20}$/).test(id)||
+            !lstatSync(dir+'/media/'+id+'.webp',{throwIfNoEntry:false})?.isFile()))throw Error('Check the selected images.');
+          const words=t.chunks.map((w,i)=>({...w,text:texts[i].trim()}));
+          const log=settings.trim&&existsSync(dir+'/processing.json')?read(dir+'/processing.json').log:'';
+          job.message=assets.length?'Matching photos to speech and animating scenes…':'Directing animations from the transcript…';
+          const result=await autoEdit({dir,words,duration,clips:clips(duration,log||'',words),existing:checked(cues??[]),assets,look,intensity,local:local===true});
+          cues=result.cues;
+          settings.graphics=true;
+          job.summary={fallback:result.fallback,unused:result.unused,
+            diagrams:cues.filter(c=>c.type!=='image').length,placed:assets.length-result.unused.length};
+        }
+        if(cues!=null){
+          const words=t.chunks.map((w,i)=>({...w,text:texts[i].trim()}));
+          save(dir+'/motion.json',checked(completeCues(checked(cues),words)));
+        }
         else if(existsSync(dir+'/motion.json'))unlinkSync(dir+'/motion.json');
         const options={};
         for(const key of Object.keys(defaults))options[key]=key==='shape'?(settings.shape==='box'?'box':'circle'):key==='font'?(['Bold','Editorial','Mono'].includes(settings.font)?settings.font:'Bold'):key==='color'?(/^#[\da-f]{6}$/i.test(settings.color)?settings.color:defaults.color):!!settings[key];
+        if(music)options.music=music;
+        options.look=look;options.intensity=intensity;
         options.aspect=canvasSize(settings.aspect).ratio;
         options.quickExport=settings.quickExport===true;
         options.coverFrame=Number.isSafeInteger(settings.coverFrame)&&settings.coverFrame>=0&&settings.coverFrame<Math.ceil(duration*30)?settings.coverFrame:null;
@@ -281,7 +338,7 @@ const server=createServer(async(req,res)=>{
           }
         }
       }
-      job.message=route==='/render'?(job.saved?'Saved to Downloads · '+job.saved:'Export ready in project. Click Download MP4 to save a copy.'):route==='/save'?'Saved':'Import complete · transcript ready';
+      job.message=route==='/auto'?'Auto edit saved':route==='/render'?(job.saved?'Saved to Downloads · '+job.saved:'Export ready in project. Click Download MP4 to save a copy.'):route==='/save'?'Saved':'Import complete · transcript ready';
     }catch(e){job.message=e.message;job.error=true;}
     finally{job.busy=false;}
     send(job);

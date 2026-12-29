@@ -28,6 +28,7 @@ export function renderKey(dir,timeline){
  const {coverFrame,...opts}=timeline.opts;
  const hash=createHash('sha256').update(JSON.stringify({...timeline,opts}));
  const media=[timeline.peaks?'audio.m4a':'video.mp4'];
+ if(opts.music)media.push(opts.music.file);
  if(opts.normalize||opts.denoise)media.push('level.m4a');
  for(const c of timeline.cues)if(c.type==='image')media.push(c.items[0]+'.webp');
  for(const name of new Set(media))hash.update(stamp(dir+'/media/'+name));

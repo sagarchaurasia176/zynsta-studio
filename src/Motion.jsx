@@ -1,3 +1,4 @@
+import {ActionScene} from './ActionScene';
 import {Diagram} from './Diagram';
 import React from "react";
 const clamp = (x) => Math.min(1, Math.max(0, x));
@@ -56,8 +57,11 @@ export function Motion({ cue, time, color, top }) {
     opacity: clamp((t - 0.12 * i) * 5),
     transform: "translateY(" + 22 * (1 - ease((t - 0.12 * i) * 3)) + "px)",
   });
+  if (['upload','download','search','editing'].includes(type) ||
+      (type==='metric' && /^\d{1,3}%$/.test(title) && parseInt(title,10)<=100 && !items.length))
+    return <ActionScene type={type} title={title} t={t} color={color}/>;
   if (['flow','list','compare'].includes(type) && items.length>=2 && items.length<=3 && title.length<=32 && items.every(x=>x.length<=16))
-    return <Diagram type={type} title={title} items={items} t={t}/>;
+    return <Diagram timing={cue.timing} type={type} title={title} items={items} t={t}/>;
   const big = type === "metric" || type === "title";
 
   return (

@@ -83,7 +83,7 @@ If you move the repository, edit the path in the `# Zynsta Studio` block of your
 
 ## Edit a video
 
-1. **Import.** Choose **New video**, select a recording or drop it on the page. Each upload makes a new project. The progress panel shows the current operation. Wait for **Edited preview ready**.
+1. **Import.** Choose **New video**, select a recording or drop it on the page. Choose **Generate complete edit** for narration-driven motion or **Local only** to skip Codex. Each upload makes a new project. The progress panel shows the current operation. Wait for **Edited preview ready**.
 2. **Correct the transcript.** Open **Transcript** in the playback bar or press **/** outside a text field. Search for a phrase and press Return to play the first matching line. Close the drawer with **×** or **Esc** for a larger preview. Click a timestamp to seek and click a word to edit it. Check names and technical terms carefully. Corrections keep the original word timing and leave the recording unchanged.
 
    Search for one word to reveal **Replace all**. Matches ignore capitalization and preserve surrounding punctuation. **Undo replace** reverses the latest batch before saving. Press **⌘S** or **Ctrl+S** to save.
@@ -135,7 +135,25 @@ Codec support varies. The importer checks available disk space and reserves 1 GB
 | Reduce steady noise | Apply local noise reduction to 48 kHz mono audio. Disable it if speech sounds thin or you want to retain stereo. |
 | Trim long pauses | Detect gaps below −38 dB lasting at least 650 ms and keep roughly 160 ms on each edge. Detected words are protected. |
 
+## AI Director
+
+Select **AI Director** in Editing tools. Choose **Technical** for diagrams and connected technical examples, **Storytelling** for a violet palette and illustrated chapters, or **Cinematic** for warm tones and more presenter-first compositions. Set intensity, caption visibility, face framing and pause trimming before generation. At high intensity, detailed examples can fill the frame while your original narration continues.
+
+**Generate complete edit** plans and saves a sequence. **Local only** uses the on-device rules without Codex or image recognition. For a matching LLM lesson that uses the sky example, Technical can show a running example through prompt, token IDs, vectors, context and prediction. The token IDs are specific to the Whisper English tokenizer. The vectors and weights are illustrations. For other subjects the director uses the general animation library.
+
+Use the colored strip under Visual style to jump to each scene. Green shows a full graphic, blue puts graphics above the presenter and violet puts the presenter above the graphic. Landscape uses side-by-side layouts. In **AI & motion** each scene has an optional layout override. Changing the style or intensity updates the preview. Generate again to replan the pacing. **Classic inset** keeps the old renderer. Audio-only projects retain the waveform layout.
+
+### Background music
+
+Under **Editing tools → Background music**, click **Add song** and select a local MP3, WAV, M4A, AAC, FLAC or OGG file you have permission to use. Choose a track at least one second long and up to 100 MB. Play **Edited preview** to hear your voice and music together.
+
+Music starts at 12% volume with a three-second fade at each end. **Lower during speech** reduces the music level by 40% while you speak. Short tracks loop to fit and keep playing across cuts. Adjust the mix, replace the track or remove it, then **Save edits** or **Export MP4**. Imported audio stays in the project folder. Your original recording stays unchanged.
+
 ## Motion and images
+
+### Automatic card text and subtitles
+
+Open **AI & motion** to see the nearby speech under each card. Missing titles, supported steps and terminal text are filled automatically from the timed transcript, including on older projects. Fields with a green outline follow changes to speech or timing. Typing your own value overrides that field. Clear it to restore automatic text. The same subtitle grouping is used in the player, SRT and video export. **Show subtitles in video** controls visibility without deleting the transcript.
 
 ### Add a diagram
 
@@ -161,7 +179,11 @@ General cards usually last up to 4.4 seconds. Connected diagrams can bridge gaps
 
 ## Optional Codex planning
 
-Use this when you want the agent to interpret the narration and place diagrams around your images. The app checks proposed labels against nearby transcript words and keeps your chosen image times. **Uploading, local transcription, preview and ordinary rendering do not invoke Codex.**
+**AI Director** saves an edited preview from the transcript. Drop a recording and photos together, or click the button at the top of Editing tools for an existing video. Add up to 16 photos (JPEG, PNG or WebP, 10 MB each) and choose **Generate complete edit**. No labels or timestamps are required. Existing photos retain their times. The Director replaces previous diagrams and enables motion. It respects your subtitle, framing, pause and audio selections. Export MP4 remains a separate action.
+
+Leave **Auto edit future imports with Codex** checked to run automatically in this browser. Turn it off under **Library**. Local transcription, preview and ordinary rendering do not require Codex.
+
+**What goes to Codex.** Auto edit sends transcript words, source times, directions, reserved photo labels and resized JPEG copies of the newly selected photos through the signed-in CLI. The recording stays local. The editor verifies matching speech, spaces scenes after pause removal, and reports unused pictures. If Codex fails, local rules can still animate the narration. They cannot inspect photo content. Project copies of imported images remain on disk, including unused pictures. Temporary JPEGs are deleted after planning.
 
 Zynsta looks for the Codex executable bundled with the ChatGPT Mac app first, then for `codex` on the server's PATH. If needed, install the [Codex CLI](https://developers.openai.com/codex/cli/). For the standalone CLI, run these commands in Terminal and follow the sign-in prompts. Skip login if already signed in.
 
@@ -171,13 +193,13 @@ codex login
 codex login status
 ```
 
-Restart Zynsta after changing your PATH. Open **Motion editor**, enter a brief of up to 400 characters and choose **Plan with Codex**. Here’s a sample brief you can adapt.
+Restart Zynsta after changing your PATH. For manual control, open **AI & motion**, enter a brief of up to 400 characters and choose **Plan diagrams only**. Here’s a sample brief you can adapt.
 
 > Keep the first sentence full-screen. Show a cost comparison when I mention subscriptions. As I describe uploading, animate Upload → Editor → Preview. Leave room for my processor photo. Keep my face in a circle during the diagrams.
 
 Confirm the request, review the proposed replacement plan, then choose **Done → Save edits**. Select **Circle** in the presenter control separately. The planner selects existing visual components. It does not generate photos, browse for images or change the recorded audio.
 
-**Data and usage.** The request includes edited transcript words, timestamps, your brief, editing guidance and any image labels, IDs and placement times. The planner does not attach the recording, image files or source URLs. Anything you type in a label or brief is included. The signed-in account's usage limits or charges apply.
+**Diagram-only data and usage.** The request includes edited transcript words, timestamps, your brief, editing guidance and any image labels, IDs and placement times. The planner does not attach the recording, image files or source URLs. Anything you type in a label or brief is included. The signed-in account's usage limits or charges apply.
 
 To customize future plans, edit the **Narration-driven portrait edits** section of [SKILL.md](.agents/skills/video-editor/SKILL.md). Keep the heading intact because [suggest.mjs](suggest.mjs) reads it by name. Request a fresh plan afterward. For local automatic rules, edit [director.mjs](director.mjs) and restart the server. Existing saved plans take precedence.
 
@@ -245,7 +267,7 @@ curl -fsS 'http://127.0.0.1:4317/take?id=take-ABC123'
 | `GET /media`, `GET /download` | Stream project media or download an export using the project ID and file name. |
 | `POST /upload`, `POST /choose` | Import a recording or select a video from a ZIP. |
 | `POST /draft`, `POST /save`, `POST /render` | Prepare a preview, save edits or create an MP4. |
-| `POST /image`, `POST /suggest` | Import an image or request a Codex plan. |
+| `POST /image`, `POST /suggest`, `POST /auto`, `POST /find-photo` | Import an image, request a plan, save an automatic edit or find a photo. |
 | `POST /reveal`, `POST /delete-permanently` | Reveal a Downloads copy or review and confirm permanent deletion. |
 
 Use the UI for changes. The server checks the Host header and requires the matching Origin on POST requests. It has no user login or tenant isolation. Keep it on the loopback address. Do not expose it to the public internet. Project responses can contain local paths and private transcripts.
@@ -310,3 +332,11 @@ Use up to 150 cues. Each start must be at least zero and less than the original 
 | Face tracking unavailable | Check `swiftc --version` and install the Apple Command Line Tools. If detection fails, the editor can keep the source framing. |
 | Codex unavailable | Check sign-in and the executable used by [suggest.mjs](suggest.mjs). Run `codex exec --help` to check support for the requested flags. Local motion editing still works. |
 | Export or download fails | Verify Chrome's installation path, free disk space and macOS folder permissions. Check the server Terminal for errors. If rendering finished, look in the project folder or use the header download button. |
+
+## Build an AI storyboard
+
+After import, review any uncertain transcript words. Open **AI & motion**, optionally describe your visual direction, then choose **Build storyboard**. The signed-in Codex CLI receives transcript text, timings, existing image labels and your direction. Planning uses speech, not video or photo analysis.
+
+Each request shows its source time and spoken phrase. Choose **Upload** beside a request to place your own still there. Edit search terms before using **Find missing images online** to fill remaining requests. Openverse receives the terms. The editor downloads matching stills from their hosts and stores source details as `<asset>.source.json` in the project. Check the linked source, rights and visual relevance before using a result. Replace or skip individual images as needed.
+
+Choose **Apply draft** to enable captions, graphics and face framing. Existing photos stay in place. Review the cards, click **Done**, preview and **Save edits** before exporting. Unapplied storyboard requests are temporary. The manual image and automatic diagram tools remain available without Codex.

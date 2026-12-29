@@ -1,5 +1,7 @@
+import {captionWords,completeCues} from './src/speech.mjs';
 import {track,autoCues,validCues} from './director.mjs';
 import {suppress} from './audio.mjs';
+import {musicSettings} from './music.mjs';
 import {cached,remember,stamp} from './render-cache.mjs';
 import {existsSync,readFileSync,renameSync,rmSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
@@ -19,6 +21,7 @@ export function clips(duration,log,words){
 }
 export function plan(dir,props,settings){
   const opts={...defaults,...settings};
+  if(opts.music)opts.music=musicSettings(dir,opts.music);
   const cwd=resolve('node_modules/@remotion/compositor-darwin-arm64');
   function ff(...args){
     const r=spawnSync('./ffmpeg',['-hide_banner','-nostats',...args],{cwd,encoding:'utf8'});
@@ -61,5 +64,5 @@ export function plan(dir,props,settings){
   }
   const custom=dir+'/motion.json';
   const cues=existsSync(custom)?validCues(JSON.parse(readFileSync(custom)),props.duration):autoCues(props.words);
-  return {...props,opts,faces,cues,warning,clips:clips(props.duration,log,props.words)};
+  return {...props,words:captionWords(props.words),opts,faces,cues:completeCues(cues,props.words),warning,clips:clips(props.duration,log,props.words)};
 }

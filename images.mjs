@@ -45,3 +45,20 @@ export async function importImage(dir,req,link){
  await img.rotate().resize(1600,1600,{fit:'inside',withoutEnlargement:true}).webp({quality:90}).toFile(dir+'/media/'+id+'.webp');
  return id;
 }
+
+export async function findPhoto(dir,query,skip=[],search=fetch,store=importImage){
+ if(typeof query!=='string'||!query.trim()||query.length>54||!Array.isArray(skip))throw Error('Invalid search');
+ const params=new URLSearchParams({q:query,license:'cc0,pdm',mature:'false',page_size:'10'});
+ const response=await search('https://api.openverse.org/v1/images/?'+params,{signal:AbortSignal.timeout(12000)});
+ if(!response.ok)throw Error('Search unavailable');
+ const {results}=await response.json();
+ const candidates=results.filter(r=>['cc0','pdm'].includes(r.license)&&!r.mature&&
+   /^https:\/\//.test(r.url)&&/^https:\/\//.test(r.foreign_landing_url)&&!skip.includes(r.id));
+ for(const r of candidates.slice(0,3)){
+   try{
+     const asset=await store(dir,null,r.url);
+     return {asset,id:r.id,source:r.foreign_landing_url,license:r.license,creator:r.creator,query,url:r.url};
+   }catch{ /* Try the next result if a host refuses downloads or the format is unsupported. */ }
+ }
+ throw Error('No usable photo');
+}

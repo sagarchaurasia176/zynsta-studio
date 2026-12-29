@@ -1,3 +1,6 @@
+import {musicGain,speechPassages} from './music.mjs';
+import {DirectedScene} from './Director';
+import {sceneTrack,looks} from './sequence.mjs';
 import {timedClips} from './render-timing.mjs';
 import {Plate} from '../explainer/Plate';
 import {TokenStory} from './TokenStory';
@@ -5,7 +8,7 @@ import {shot,storyStep} from './explain.mjs';
 import React from 'react';
 import {Img,Html5Video,Audio,AbsoluteFill,Composition,OffthreadVideo,Series,registerRoot,staticFile,useVideoConfig,useCurrentFrame} from 'remotion';
 
-import {imageTrack,photoScene} from './overlays.mjs';
+import {imageTrack,photoScene,revealTimes} from './overlays.mjs';
 import {Motion} from './Motion';
 import {framing} from './framing.mjs';
 function Photo({src,elapsed,duration}){
@@ -28,6 +31,7 @@ function Scene({words,peaks,duration,opts,from,trim,offset,photos,media,cues=[],
   const age=time-(words[i]?.timestamp[0]??0);
   const output=offset+elapsed;
   const scene=photoScene(photos,output)??(opts.graphics?shot(cues,time):null);
+  const timing=React.useMemo(()=>scene&&revealTimes(scene.cue,words,scene.d),[scene?.cue,words,scene?.d]);
   const p=scene?.p||0;
   const step=scene?storyStep(scene.cue.type):-1;
   const inset=peaks?0:p;
@@ -56,7 +60,7 @@ function Scene({words,peaks,duration,opts,from,trim,offset,photos,media,cues=[],
     {(processed||peaks) && <Audio trimBefore={trim} src={url(processed?'level.m4a':'audio.m4a')}/>}
     {scene && <div style={{position:'absolute',left:artX,top:artY,transformOrigin:"top left",transform:"scale("+scale+")",width:1080,height:1040,opacity:p}}>
       {scene.cue.type==='image'?<Photo src={url(scene.cue.items[0]+'.webp')} elapsed={scene.elapsed} duration={scene.d}/>:step>=0?<TokenStory step={step} d={scene.d} t={scene.elapsed}/>:scene.n>=0?<div style={{transform:'scale(.5625)',transformOrigin:'top left'}}><Plate n={scene.n} d={scene.d} t={scene.elapsed}/></div>:
-      <Motion cue={{...scene.cue,at:0}} time={scene.elapsed*3.35/scene.d} color={opts.color} top={130}/>}
+      <Motion cue={{...scene.cue,at:0,timing}} time={scene.elapsed*3.35/scene.d} color={opts.color} top={130}/>}
     </div>}
     <AbsoluteFill style={{overflow:'hidden',clipPath:'inset('+cutY+'px '+cutX+'px round '+radius*inset+'px)',transform:'translate('+dx+'px,'+dy+'px) scale('+size+')'}}>
     {peaks?<div style={{position:'absolute',top:!scene?'31%':wide?'29%':'60%',left:scene&&wide?'58%':'9%',right:'9%',display:'flex',gap:6,height:290,transform:scene&&!wide&&!vertical?'scaleY(.58)':'none',transformOrigin:'top',alignItems:'center'}}>
@@ -72,12 +76,20 @@ function Scene({words,peaks,duration,opts,from,trim,offset,photos,media,cues=[],
 }
 export function Edit(props){
   const cues=props.cues||[];
+  const directed=looks.includes(props.opts.look)&&!props.peaks;
+  const track=React.useMemo(()=>directed?sceneTrack(cues,props.clips,props.opts):[],[directed,cues,props.clips,props.opts]);
   const photos=imageTrack(cues,props.clips);
   const diagrams=cues.filter(c=>c.type!=='image');
-  const {fps}=useVideoConfig();
-  return <Series>{timedClips(props.clips,fps).map(c=>(
+  const {fps,durationInFrames}=useVideoConfig();
+  const music=props.opts.music;
+  const passages=React.useMemo(()=>music?.duck?speechPassages(props.words,props.clips):[],[music,props.words,props.clips]);
+  const gain=React.useCallback(frame=>musicGain(music,frame,fps,durationInFrames,passages),[music,fps,durationInFrames,passages]);
+  return <>
+    {music?.volume>0&&<Audio key={music.file} src={props.media?props.media+music.file:staticFile(music.file)} volume={gain}/>}
+    <Series>{timedClips(props.clips,fps).map(c=>(
     <Series.Sequence key={c.from} durationInFrames={c.length}>
-      <Scene {...props} cues={diagrams} photos={photos} offset={c.output} from={c.from} trim={c.trim}/>
+      {directed?<DirectedScene {...props} track={track} offset={c.output} from={c.from} trim={c.trim}/>:
+       <Scene {...props} cues={diagrams} photos={photos} offset={c.output} from={c.from} trim={c.trim}/>}
     </Series.Sequence>
-  ))}</Series>;
+  ))}</Series></>;
 }

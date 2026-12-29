@@ -237,7 +237,7 @@ function showExportReady({id,file,saved,jpg,embedded}){
 }
 
 // Collapse tools without unmounting their inputs or losing edits.
-for(const [id,glyph] of Object.entries({visual:'camera',coverGroup:'photo',motionGroup:'layers',captionsGroup:'captions',audioGroup:'audio'})){
+for(const [id,glyph] of Object.entries({visual:'camera',coverGroup:'photo',motionGroup:'layers',captionsGroup:'captions',musicGroup:'audio',audioGroup:'audio'})){
  const heading=$('#'+id+' h3'),button=document.createElement('button');
  button.innerHTML=icon(glyph)+heading.textContent+icon('down');
  button.setAttribute('aria-expanded','true');
@@ -387,7 +387,7 @@ $('#lines').addEventListener('input',updateCorrection);
 function subtitleTime(seconds){
  return new Date(Math.round(seconds*1000)).toISOString().slice(11,23).replace('.',',');
 }
-// Sample the same source frames and four-word groups as Edit.jsx.
+// Use the same phrase boundaries as the player and exported video.
 function subtitleFile(words,clips,fps){
  const rows=[];
  let offset=0,index=0,previous=null;
@@ -425,7 +425,7 @@ function downloadTranscript(srt){
   return;
  }
  const clips=trim?take.clips:[{from:0,length:Math.ceil(take.duration*30)}];
- const content=srt?subtitleFile(words,clips,$('#exportSize').value==='720'?15:30):
+ const content=srt?subtitleFile(draft.captionWords(words),clips,$('#exportSize').value==='720'?15:30):
   words.map(w=>w.text.trim()).filter(Boolean).join(' ');
  if(!content)return statusText('No transcript to download');
  const link=document.createElement('a');

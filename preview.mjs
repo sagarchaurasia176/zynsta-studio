@@ -45,7 +45,7 @@ if(mode==='studio'){
       const browser='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
       if(!existsSync(browser))throw Error('Install Google Chrome in Applications');
       execFileSync('node_modules/.bin/remotion',['render','src/index.jsx','LinkedIn',temp,
-        '--browser-executable='+browser,'--concurrency=2',
+        '--browser-executable='+browser,'--concurrency='+(timeline.opts.quickExport?4:2),
         ...(timeline.opts.quickExport?['--scale='+2/3,'--x264-preset=veryfast']:[]),...common],{stdio:'inherit'});
     }
     if(!embedded){

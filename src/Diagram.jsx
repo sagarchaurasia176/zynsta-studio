@@ -18,7 +18,7 @@ function Icon({label,index}){
  const path=symbols.find(([pattern])=>pattern.test(label))?.[1];
  return path?<svg width="74" height="74" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round" strokeLinecap="round"><path d={path}/></svg>:<b style={{fontSize:54}}>0{index+1}</b>;
 }
-export function Diagram({type,title,items,t}){
+export function Diagram({type,title,items,t,timing}){
  const stack=type==='list',compare=type==='compare';
  const gap=stack?20:78;
  const n=items.length;
@@ -30,7 +30,7 @@ export function Diagram({type,title,items,t}){
   <div style={{position:'relative',textAlign:'center',fontSize:Math.min(66,1670/title.length),fontWeight:800,letterSpacing:-1.7,transform:'translateY('+22*(1-ease(t*4))+'px)'}}>{title}</div>
   <div style={{height:680,display:'flex',alignItems:'center',justifyContent:'center',flexDirection:stack?'column':'row',gap}}>
    {items.map((label,i)=>{
-    const color=colors[i%3],start=.18+i*(1.65/(n-1)),p=ease((t-start)*2.6);
+    const color=colors[i%3],start=timing?.[i]??(.18+i*(1.65/(n-1))),p=ease((t-start)*2.6);
     const line=ease((t-start+.47)*2.4);
     return <div key={i} style={{width,position:'relative'}}>
      {!!i&&!stack&&<div style={{position:'absolute',left:-gap,top:'50%',width:gap,textAlign:'center',transform:'translateY(-50%)',opacity:line,color,fontSize:35,fontWeight:700}}>

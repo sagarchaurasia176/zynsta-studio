@@ -1,4 +1,71 @@
-<!doctype html><html lang="en"><head><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zynsta Studio</title><link rel="icon" href="data:,"><link rel=stylesheet href="/workspace.css"></head><body>
+<!doctype html><html lang="en"><head><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zynsta Studio</title><link rel="icon" href="data:,"><link rel=stylesheet href="/workspace.css"><style>
+#story{border:1px solid #c2f97055;background:#c2f97008;padding:16px;border-radius:14px;margin-bottom:16px}
+#story .row{flex-wrap:wrap;gap:8px}
+#story p,#story small{font-size:13px;line-height:1.5;color:#bdc3bc}
+#story #brief{flex:none}
+#story input{width:100%;min-width:0}
+#storyResults{margin-top:14px}
+#shots>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid #ffffff18;padding:12px 0;margin-top:8px}
+#shots label{flex:1 1 180px;display:grid;gap:6px;font-size:13px;overflow-wrap:anywhere}
+#shots img{width:76px;height:62px;object-fit:contain;background:#111;border-radius:6px}
+#shots a,#storyStatus{color:#c2f970}
+#autoButton,#addBatch{width:100%;justify-content:center}
+#autoButton{margin-top:14px}
+#autoReport{display:block;color:#bec7d3;font-size:12px;line-height:1.5;margin-top:6px;overflow-wrap:anywhere}
+#autoDialog{width:min(540px,94vw)}
+#autoDialog label{justify-content:flex-start;margin:14px 0;gap:10px;cursor:pointer}
+#autoDialog input{accent-color:#c2f970}
+#addBatch{border:1px dashed #8d9f7c;background:#c2f97009;padding:22px;color:#c2f970}
+#batchGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;margin:10px 0}
+#batchGrid button{height:78px;position:relative;padding:0;overflow:hidden}
+#batchGrid img{width:100%;height:100%;object-fit:contain}
+#batchGrid span{position:absolute;top:2px;right:2px;background:#111d;padding:2px 6px;border-radius:12px}
+#batchError{color:#ffad96}
+.speechBar{justify-content:space-between;margin:12px 0}
+.speechBar label{font-size:13px}
+#motion .card{border-bottom:1px solid #ffffff14;margin:0;padding:14px 0;align-items:center}
+#motion .card .speechLine{grid-column:1/-1;display:flex;align-items:baseline;gap:12px;font-size:13px;line-height:1.55;color:#c4c7d0;overflow-wrap:anywhere}
+.speechLine b{font-size:11px;font-weight:500;color:#c2f970;flex-shrink:0}
+#motion .card input:disabled{color:#949ba5;background:transparent;border-color:transparent}
+#motion .card input[data-auto]{border-color:#c2f97044}
+#autoDialog{width:min(590px,95vw)}
+#direction{padding:4px 0 11px;border-bottom:1px solid #ffffff18}
+#styles{display:grid;grid-template-columns:repeat(3,1fr);grid-gap:9px;margin:0;padding:0;border:0}
+#styles legend{color:#c8cbd0;font-size:13px;padding:4px 0 9px}
+#autoDialog #styles label{position:relative;display:grid;text-align:center;justify-content:stretch;border:1px solid #ffffff20;background:#1a1d21;border-radius:11px;margin:0;padding:7px 7px 10px;font-size:12px}
+#styles input{position:absolute;top:8px;right:8px;z-index:1}
+#autoDialog #styles label:has(:checked){border-color:var(--lime);background:#232c1e}
+.mini{position:relative;display:flex;justify-content:center;align-items:center;gap:6px;background:linear-gradient(145deg,#213a5d,#0c172a);height:72px;border-radius:7px;overflow:hidden}
+.mini i{display:block;width:16%;height:26%;border:1px solid #99d1ff;background:#80c5ff55;border-radius:4px}
+.mini i:nth-child(2){background:#72ebc4}
+.story{background:linear-gradient(135deg,#594378,#201a39)}
+.story i{width:24%;height:56%;margin:0 -9%;border-color:#e9ccff;background:#876fa8;transform:rotate(-18deg)}
+.story i:nth-child(2){background:#eed9ff;z-index:1;transform:none}
+.story i:last-child{transform:rotate(18deg)}
+.cinema{background:linear-gradient(155deg,#382727,#eeab71);box-shadow:inset 0 13px #100e11,inset 0 -13px #100e11}
+.cinema i{display:none}
+.cinema:before{content:"";width:24px;height:24px;background:#ffe9ce;border-radius:50%;box-shadow:0 0 26px #ffd6a5}
+.toggles{gap:18px;border-top:1px solid #ffffff18}
+#autoDialog .toggles label{margin:0 0 8px;font-size:13px;gap:5px}
+#sceneStrip{display:flex;gap:3px;margin-top:6px;overflow-x:auto;padding-bottom:4px}
+#sceneStrip button{padding:0;flex:1;min-width:8px;height:19px;border:none;border-radius:3px;background:#86bfff}
+#sceneStrip button[data-layout=canvas]{background:#79d9bd}
+#sceneStrip button[data-layout=presenterTop]{background:#bc9cef}
+#sceneStrip button:hover{background:white}
+#sceneStrip button[aria-current]{box-shadow:inset 0 0 0 2px white;transform:scaleY(.76)}
+#sceneStrip:has([aria-current]) button:not([aria-current]):not(:hover){opacity:.63}
+#sceneCount{color:#babec5;font-size:11px}
+#motion .speechLine select{margin-left:auto;padding:4px;font-size:11px;min-width:106px}
+@media(max-width:520px){#styles{gap:4px}#autoDialog #styles label{font-size:11px}.toggles{gap:6px}#motion .speechLine{flex-wrap:wrap}}
+#musicPick{width:100%;margin:4px 0}
+#musicDetails>div{display:flex;align-items:center;gap:8px;margin:5px 0}
+#musicName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--lime);font-size:13px}
+#musicRemove{padding:5px 8px;font-size:12px}
+#musicDetails label{gap:8px}
+#musicDetails input[type=range]{width:0;min-width:0;flex:1;accent-color:var(--lime)}
+#musicDetails output{width:40px;text-align:right;font-variant-numeric:tabular-nums;color:white}
+#musicGroup small{display:block;line-height:1.45;margin-top:4px}
+</style></head><body>
 <header>
 <div class=brand>
 <svg aria-hidden="true" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
@@ -44,6 +111,15 @@
 <section id=settings>
 <div class=bar><h2 data-icon=sliders>Editing tools</h2><span class="tag push">LinkedIn</span><button class=ghost id=closeTools aria-label="Close editing tools" title="Close editing tools">×</button></div>
 <div class=scroll id=controls>
+<button class=primary id=autoButton data-icon=layers>AI Director</button>
+<small id=autoReport role=status></small>
+<div id=direction>
+<label>Visual style<select id=look>
+<option value=classic>Classic inset</option><option value=technical>Technical</option><option value=story>Storytelling</option><option value=cinema>Cinematic</option>
+</select></label>
+<label id=density>Motion<select id=intensity><option value=1>Subtle</option><option value=2>Balanced</option><option value=3>High</option></select></label>
+<div id=sceneSummary hidden><small id=sceneCount></small><div id=sceneStrip></div></div>
+</div>
 <div class=group id=visual><h3>Video</h3><label>Aspect ratio<select id=aspect>
 <option value="9:16">9:16 · Vertical</option>
 <option value="4:5">4:5 · Portrait</option>
@@ -55,9 +131,20 @@
 <small id=coverMode>Choose a clear frame on export</small>
 <button id=viewCover data-icon=photo hidden>View exported thumbnail</button>
 </div>
-<div class=group id=motionGroup><h3>Motion</h3><div id=motionActions><button id=openMotion data-icon=layers>Motion editor<span id=motionCount>0</span></button>
+<div class=group id=motionGroup><h3>Motion</h3><div id=motionActions><button id=openMotion data-icon=layers>AI &amp; motion<span id=motionCount>0</span></button>
 <button id=quickImage data-icon=photo title="Add image" aria-label="Add image"></button></div></div>
 <div class=group id=captionsGroup><h3>Captions</h3><label>Typeface<select id=font><option>Bold</option><option>Editorial</option><option>Mono</option></select></label><div class=palette><label for=color>Accent color</label><div id=swatches></div><input type=color id=color title="Custom accent color"></div></div>
+<div class=group id=musicGroup><h3>Background music</h3>
+<input hidden id=musicFile type=file accept=".mp3,.wav,.m4a,.aac,.flac,.ogg">
+<div id=musicDetails hidden>
+<div><span id=musicName></span><button id=musicRemove>Remove</button></div>
+<label for=musicVolume>Volume<input id=musicVolume type=range min=0 max=100 value=12><output id=musicLevel for=musicVolume>12%</output></label>
+<label for=musicFade>Fade in &amp; out<input id=musicFade type=range min=0 max=10 step=0.5 value=3><output id=musicTime for=musicFade>3 s</output></label>
+<label>Lower during speech<input id=musicDuck type=checkbox checked></label>
+</div>
+<button id=musicPick>Add song</button>
+<small id=musicHint>Choose an audio file up to 100 MB.</small>
+</div>
 <div class=group id=audioGroup><h3>Audio &amp; pacing</h3></div>
 <div class=group><small id=model></small></div></div>
 </section></main>
@@ -92,13 +179,48 @@
 <dialog id=library>
 <div class=row><h2>Video projects</h2><button class=push id=closeLibrary>Close</button></div>
 <p>Open a project or delete it below. To remove one export, select it beneath the player and choose Delete export.</p>
+<label id=autoPreference hidden><input type=checkbox id=autoFuture>Auto edit new imports with Codex</label>
 <button id=upload>Choose a new video<small>Or drop a video, audio file or ZIP here · Local transcription</small></button>
 <h3>Manage projects</h3><div id=historyList></div>
 </dialog>
 <dialog id=choose><h2>Choose a video</h2><p>Only the selected video will be imported and transcribed.</p><select id=clips style="max-width:100%;width:100%"></select><p class=row><button id=cancel>Cancel</button><button class="primary push" id=pick>Import and transcribe</button></p></dialog>
+<dialog id=autoDialog aria-labelledby=autoTitle>
+<div class=row><h2 id=autoTitle data-icon=layers>AI Director</h2><button class=push id=autoCancel>Cancel</button></div>
+<p id=autoDescription></p>
+<fieldset id=styles>
+<legend>Editing style</legend>
+<label><input type=radio name=lookChoice value=technical checked><span class="mini tech"><i></i><i></i><i></i></span>Technical</label>
+<label><input type=radio name=lookChoice value=story><span class="mini story"><i></i><i></i><i></i></span>Storytelling</label>
+<label><input type=radio name=lookChoice value=cinema><span class="mini cinema"><i></i><i></i><i></i></span>Cinematic</label>
+</fieldset>
+<label>Animation intensity<select class=push id=generateIntensity><option value=1>Subtle</option><option value=2>Balanced</option><option value=3 selected>High</option></select></label>
+<div class="row toggles">
+<label><input type=checkbox checked id=generateCaptions>Subtitles</label>
+<label><input type=checkbox checked id=generateFace>Face framing</label>
+<label><input type=checkbox checked id=generateTrim>Trim pauses</label></div>
+<button id=addBatch data-icon=photo>Add photos or drop them here</button>
+<input type=file multiple hidden id=batchFiles accept="image/jpeg,image/png,image/webp">
+<div id=batchGrid></div>
+<small>Optional · Up to 16 JPG, PNG or WebP images, 10 MB each</small>
+<p id=batchError role=alert hidden></p>
+<p>Codex uses your signed-in account to read the transcript, existing image labels and resized copies of selected photos. Your recording stays on this Mac.</p>
+<label><input type=checkbox id=autoRemember>Auto edit future imports with Codex</label>
+<div class=row><button id=localImport>Local only</button><button class="primary push" id=autoStart>Generate complete edit</button></div>
+</dialog>
 <dialog id=motion>
 <div class="row motionHead"><h2 data-icon=layers>Motion editor</h2><a id=demo href="/demo" target="_blank">View demo ↗</a><button class="push primary" id=done>Done</button></div>
-<p>Time each visual to the original recording. Click Done, then Save edits.</p>
+<p>Let Codex time your visuals automatically, or adjust individual cards below and choose Done, then Save edits.</p>
+<section id=story>
+<div class=row><strong>AI edit</strong><button class=push id=storyPlan>Build storyboard</button><button class=primary id=autoMotion>AI Director</button></div>
+<p>Auto edit matches a batch of photos to your speech and saves the result. Build a storyboard to review each scene or find images online.</p>
+<input id=brief maxlength=400 placeholder="Optional direction, e.g. show hardware close-ups and diagram the steps">
+<div id=storyResults hidden>
+<div class=row><button id=fillShots>Find missing images online</button><button id=applyStory class="push primary">Apply draft</button></div>
+<small>Only search terms go to Openverse. Check each source and its license before use.</small>
+<div id=shots></div>
+</div>
+<p id=storyStatus role=status></p>
+</section>
 <section id=photos>
 <strong data-icon=photo>Image overlay</strong>
 
@@ -107,8 +229,8 @@
 <div class=row><button id=photoBrowse data-icon=upload>Choose file</button><small>or</small><input type=url id=photoLink placeholder="Paste a direct HTTPS image link" aria-label="Image URL"><button id=photoAdd>Add link</button><input id=photoFile type=file accept="image/png,image/jpeg,image/webp" hidden></div>
 <small id=photoNote role=status></small>
 </section>
-<div class=row><input id=brief maxlength=400 placeholder="Optional brief, e.g. show a diagram for every process"><button id=ask>Plan with Codex</button></div>
-<p id=planMode></p><div class=cardLabels aria-hidden=true><span>Start (s)</span><span>Animation</span><span>Title</span><span>Steps separated by |</span></div><div id=cards></div>
+<div class=row><button id=ask>Plan diagrams only</button></div>
+<div class="row speechBar"><p id=planMode></p><label class=push><input id=motionCaptions type=checkbox>Show subtitles in video</label></div><div class=cardLabels aria-hidden=true><span>Start (s)</span><span>Animation</span><span>Title</span><span>Steps or typed text</span></div><div id=cards></div>
 <div class=row><button id=newCard>＋ Add card</button><button id=resetCards>Restore automatic</button></div>
 </dialog>
 <script>
@@ -161,21 +283,26 @@ async function loadProject(id,exported){
  enableEditor(!!list.value);
  resetCorrections();
  if(!list.value){
-   current=null;take=null;dirty=false;timeline=null;draft.hide();video.pause();video.removeAttribute('src');video.load();
+   current=null;take=null;dirty=false;timeline=null;loadMusic(null);draft.hide();video.pause();video.removeAttribute('src');video.load();
    $('#lines').replaceChildren();versions.replaceChildren();
    for(const key of ['source','live','download','deleteExport'])$('#'+key).hidden=true;
    $('#empty').hidden=false;$('#model').textContent='';$('#brief').value='';$('#motionCount').textContent='0';
    $('#clock').textContent='00:00';$('#seekBar').value=0;drawWave();
    return;
  }
- if(current!==list.value){$('#brief').value='';$('#seekBar').value=0;$('#clock').textContent='00:00';}
+ if(current!==list.value){$('#autoReport').textContent='';$('#brief').value='';$('#seekBar').value=0;$('#clock').textContent='00:00';}
  current=list.value;
  take=await get('/take?id='+list.value);
+ loadMusic(take.settings.music);
+ $('#look').value=take.settings.look||'classic';
+ $('#shape').closest('label').hidden=$('#look').value!=='classic';
+ $('#density').hidden=$('#look').value==='classic';
+ $('#intensity').value=take.settings.intensity||3;
  $('#aspect').value=draft.canvasSize(take.settings.aspect).ratio;
  $('#exportSize').value=take.settings.quickExport?'720':'1080';
  updateSize();
  coverFrame=take.settings.coverFrame??null;
- loadCards(take.cues,take.manual);
+
  if(take.warning)statusText(take.warning);
  $('#empty').hidden=true;video.hidden=false;
  $('#model').textContent=(take.model.startsWith('groq')?'Groq · Whisper Large V3':'Local · Whisper Base')+' · '+fmt(take.duration);
@@ -199,6 +326,7 @@ async function loadProject(id,exported){
  const el=document.createElement('span');el.contentEditable='plaintext-only';el.dataset.index=i;el.textContent=w.text.trim();el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();el.blur()}};
  $('#lines').lastChild.lastChild.append(el,' ');
  });
+ loadCards(take.cues,take.manual);
  dirty=false;$('#save').classList.remove('changed');drawWave();
  if(versions.value==='live')await prepareLive();
 }
@@ -207,6 +335,7 @@ function playVersion(prepare=false,source=null){
  video.onloadedmetadata=null;
  video.pause();playing(false);resetSound();
  const live=versions.value==='live';
+ if(!live)$('#sceneSummary').hidden=true;
  $('#deleteExport').hidden=live||!versions.value;
  video.hidden=live;$('#live').hidden=!live;
  const link=$('#download');
@@ -256,24 +385,37 @@ function statusText(s,error=false){
  $('#status').classList.toggle('error',error);
  if(loading)showTask(s);
 }
-async function run(path,body){
+async function run(path,body,batch=null){
  beginTask('Working…');
- document.body.classList.add('busy');statusText(path.startsWith('/render')?'Preparing export…':path.startsWith('/save')?'Saving edits…':'Importing recording…');video.pause();draft.pause();
+ document.body.classList.add('busy');statusText(path.startsWith('/auto')?'Planning animations…':path.startsWith('/render')?'Preparing export…':path.startsWith('/save')?'Saving edits…':'Importing recording…');video.pause();draft.pause();
  let polling=true;
  const timer=setInterval(async()=>{try{const j=await get('/job');if(polling&&j.busy)statusText(j.message)}catch{}},450);
  try{
- const r=await fetch(path,{method:'POST',body});
+ let r;
+ for(let attempt=0;attempt<=30;attempt++){
+   r=await fetch(path,{method:'POST',body});
+   // Only retry explicit busy rejections. A lost response may mean an edit already ran.
+   if(!path.startsWith('/auto?')||r.status!==409)break;
+   if(!r.headers.has('Retry-After'))throw Error('Restart Zynsta to load Auto edit.');
+   if(attempt===30)throw Error('Studio is still busy. Try Auto edit when the current task finishes.');
+   statusText('Waiting for Studio to finish the current task…');
+   await new Promise(resolve=>setTimeout(resolve,1000));
+ }
  if(!r.ok)throw Error('Studio busy or unavailable');
  const j=await r.json();polling=false;clearInterval(timer);statusText(j.message,j.error);
  if(j.choices){
    $('#clips').replaceChildren(...j.choices.map((name,i)=>new Option(name,i)));
    const dialog=$('#choose');
    dialog.returnValue='cancel';
-   dialog.onclose=()=>run('/choose',JSON.stringify({token:j.token,index:dialog.returnValue==='pick'?Number($('#clips').value):-1}));
+   dialog.onclose=()=>run('/choose',JSON.stringify({token:j.token,index:dialog.returnValue==='pick'?Number($('#clips').value):-1}),batch);
    $('#pick').onclick=()=>dialog.close('pick');
    $('#cancel').onclick=()=>dialog.close('cancel');
    dialog.showModal();
- }else if(!j.error&&j.id)await init(j.id,path.startsWith('/render')?'output':'live');
+ }else if(!j.error&&j.id){
+   await init(j.id,path.startsWith('/render')?'output':'live');
+   if(current===j.id&&take&&batch)await applyAutoEdit(batch);
+   if(j.summary)showAutoReport(j.summary);
+ }
  if(path.startsWith('/render')){
    statusText(j.message,j.error);
    if(!j.error&&j.file)showExportReady(j);
@@ -281,12 +423,12 @@ async function run(path,body){
  return !j.error;
  }catch(e){statusText(e.message,true);return false}finally{polling=false;clearInterval(timer);finishTask();document.body.classList.remove('busy')}
 }
-function edit(action){
+function edit(action,assets=[],local=false){
  if(!take)return;
  const texts=Array.from(document.querySelectorAll('article span'),w=>w.textContent);
- const settings={aspect:$('#aspect').value,quickExport:$('#exportSize').value==='720',coverFrame,shape:$('#shape').value,font:$('#font').value,color:$('#color').value};
+ const settings={music:readMusic(),look:$('#look').value,intensity:Number($('#intensity').value),aspect:$('#aspect').value,quickExport:$('#exportSize').value==='720',coverFrame,shape:$('#shape').value,font:$('#font').value,color:$('#color').value};
  for(const k in fields)settings[k]=$('#'+k).checked;
- return run('/'+action+'?id='+current,JSON.stringify({texts,settings,cues:manual?readCards():null}));
+ return run('/'+action+'?id='+current,JSON.stringify({texts,settings,assets,local,cues:manual?readCards():null}));
 }
 function updateSize(){
  const size=$('#exportSize').value;
@@ -372,14 +514,20 @@ async function reviewTrash(id,file){
   };
  }catch(e){if(review===deletionReview){$('#trashSummary').textContent='';$('#trashError').textContent=e.message}}finally{if(review===deletionReview)trashDialog.classList.remove('working')}
 }
-$('#newVideo').onclick=()=>{draft.pause();video.pause();library.showModal()};
+$('#newVideo').onclick=()=>{
+ $('#autoPreference').hidden=localStorage.getItem('zynsta.autoEdit')===null;
+ $('#autoFuture').checked=autoEnabled();
+ draft.pause();video.pause();library.showModal()};
+$('#autoFuture').onchange=e=>localStorage.setItem('zynsta.autoEdit',e.target.checked?'yes':'no');
 $('#closeLibrary').onclick=()=>library.close();
 $('#dropzone').onclick=$('#upload').onclick=()=>$('#file').click();
-async function upload(f){
+async function upload(f,photos=[]){
  if(!f)return;
  library.close();
  if(f.size===0)return statusText('This file is empty. Download it first.');
- if(await keepChanges())await run('/upload?name='+encodeURIComponent(f.name),f);
+ if(!await keepChanges())return;
+ if(!photos.length&&autoEnabled())await importWithEdit(f,rememberedDirection());
+ else openAutoDialog(f,photos);
 }
 $('#file').onchange=e=>{upload(e.target.files[0]);e.target.value=''};
 ondragover=e=>{
@@ -387,6 +535,13 @@ ondragover=e=>{
  if(!loading&&e.dataTransfer.types.includes('Files'))document.body.classList.add('dragging');
 };
 ondragleave=e=>{if(!e.relatedTarget)document.body.classList.remove('dragging')};
-ondrop=e=>{document.body.classList.remove('dragging');e.preventDefault();if(loading)return;const f=e.dataTransfer.files[0];if(panel.open){if(f)insertPhoto(f)}else if(f)upload(f)};
+ondrop=e=>{document.body.classList.remove('dragging');e.preventDefault();if(loading)return;const files=Array.from(e.dataTransfer.files),f=files[0];
+ if(autoDialog.open)return addBatchFiles(files);
+ const photos=files.filter(file=>file.type.startsWith('image/'));
+ const recording=files.find(file=>!file.type.startsWith('image/'));
+ if(!$('dialog[open]')&&photos.length&&recording)return upload(recording,photos);
+ if(take&&!$('dialog[open]')&&f?.type.startsWith('image/'))return openAutoDialog(null,files);
+ if(panel.open&&files.length>1){panel.close();return openAutoDialog(null,files)}
+ if(panel.open){if(f)insertPhoto(f)}else if(f)upload(f)};
 
 </script><script src="/motion-ui.js"></script><script src="/player.js"></script><script src="/live.js"></script><script src="/studio.js"></script><script>init();</script></body></html>

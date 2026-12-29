@@ -193,3 +193,186 @@ import {existsSync,symlinkSync} from 'node:fs';
   rmSync(temp,{recursive:true,force:true});
  }
 }
+
+const storyboardWords=['snow','mountains','water','lake'].map((text,i)=>({text,timestamp:[i*3,i*3+1]}));
+const storyResult=await suggest(storyboardWords,14,'Landscape',async(bin,args,{cwd})=>{
+  assert.ok(JSON.parse((await import('node:fs')).readFileSync(cwd+'/schema.json')).required.includes('shots'));
+  writeFileSync(cwd+'/plan.json',JSON.stringify({cues:[],shots:[
+    {index:0,phrase:'snow mountains',query:'snow mountains'},
+    {index:1,phrase:'mountains',query:'mountains'},
+    {index:2,phrase:'ocean',query:'ocean'},
+    {index:3,phrase:'lake',query:'lake'}
+  ]}));
+},[],true);
+assert.deepEqual(storyResult.shots.map(s=>s.at),[0,9]);
+const {findPhoto}=await import('./images.mjs');
+const candidate={url:'https://example.org/photo.jpg',foreign_landing_url:'https://example.org/source',license:'cc0',id:'ok'};
+const searchMock=async url=>{
+  assert.equal(new URL(url).searchParams.get('q'),'snow mountains');
+  return {ok:true,json:async()=>({results:[
+    {...candidate,license:'by',url:'https://example.org/by'},
+    {...candidate,mature:true,url:'https://example.org/mature'},
+    {...candidate,id:'used',url:'https://example.org/used'},candidate
+  ]})};
+};
+const imports=[];
+const found=await findPhoto('.', 'snow mountains',['used'],searchMock,async(dir,req,url)=>{
+  imports.push(url);return photo.items[0];
+});
+assert.deepEqual(imports,[candidate.url]);
+assert.equal(found.source,candidate.foreign_landing_url);
+console.log('Storyboard phrase timing, spacing, search filtering and source retention passed');
+
+import {autoEdit,arrangeScenes} from './auto-edit.mjs';
+const autoDir=mkdtempSync('.cache/auto-test-');
+try{
+ mkdirSync(autoDir+'/media');
+ const assets=['a'.repeat(20),'b'.repeat(20),'c'.repeat(20)];
+ for(const id of assets)await sharp({create:{width:48,height:30,channels:3,background:'#aa2255'}}).webp().toFile(autoDir+'/media/'+id+'.webp');
+ const words=['snow','mountains','a','lake','search','online','download','files'].map((text,i)=>({text,timestamp:[Math.floor(i/2)*5+i%2,Math.floor(i/2)*5+i%2+.4]}));
+ const config={words,duration:20,dir:autoDir,assets,clips:[{from:0,length:600}],existing:[]};
+ let folder;
+ const result=await autoEdit({...config,run:async(bin,args,{cwd},prompt)=>{
+   folder=cwd;
+   assert.equal(args.filter(a=>a==='--image').length,3);
+   assert.ok(prompt.includes('1-based attachment'));
+   for(let n=1;n<=3;n++)assert.equal((await sharp(cwd+'/photo-'+n+'.jpg').metadata()).format,'jpeg');
+   writeFileSync(cwd+'/plan.json',JSON.stringify({
+     matches:[{photo:2,phrase:'snow mountains',at:.1},{photo:1,phrase:'a lake',at:5},
+       {photo:3,phrase:'missing words',at:10},{photo:2,phrase:'download files',at:15},{photo:4,phrase:'search online',at:10}],
+     cues:[{at:10,type:'search',title:'search online',items:[]},{at:0,type:'search',title:'snow',items:[]}]
+   }));
+ }});
+ assert.equal(result.fallback,false);
+ assert.equal(existsSync(folder),false);
+ assert.deepEqual(result.unused,[assets[2]]);
+ assert.deepEqual(result.cues.slice(0,2).map(c=>[c.at,c.items[0]]),[[0,assets[1]],[5,assets[0]]]);
+ assert.equal(result.cues[2].type,'search');
+ const shortened=arrangeScenes({...config,clips:[{from:0,length:45},{from:150,length:450}],matches:result.cues.slice(0,2)});
+ assert.equal(shortened.filter(c=>c.type==='image').length,1);
+ const offline=await autoEdit({...config,existing:[photo],run:async()=>{throw Error('Offline')}});
+ assert.ok(offline.fallback);
+ assert.deepEqual(offline.cues[0],photo);
+ assert.ok(offline.cues.some(c=>c.type==='search'));
+ assert.deepEqual(offline.unused,assets);
+ console.log('Batch image inputs, matching, timing after cuts, cleanup and offline fallback passed');
+}finally{rmSync(autoDir,{recursive:true,force:true})}
+import {revealTimes} from './src/overlays.mjs';
+assert.deepEqual(revealTimes(sample[0],speech,3.35),[1,2]);
+assert.equal(revealTimes({...sample[0],items:['Server','Client']},speech,3.35),undefined);
+console.log('Narration-timed diagram reveals passed');
+
+import {captionWords,completeCues,speechCard} from './src/speech.mjs';
+const narrationWords=['the','computer','understands.','Upload','then','edit','and','save.'].map((text,i)=>({text,timestamp:[i*.4,i*.4+.3]}));
+const rawCues=[
+ {type:'terminal',at:0,title:'My heading',items:[]},
+ {type:'flow',at:1.2,title:'',items:['Upload','edit','save']},
+ {...photo,at:4.5}
+];
+const filled=completeCues(rawCues,narrationWords);
+assert.equal(filled[0].title,'My heading');
+assert.deepEqual(filled[0].items,['the computer understands']);
+assert.equal(filled[1].title,'Upload');
+assert.deepEqual(filled[1].items,rawCues[1].items);
+assert.deepEqual(filled[2],rawCues[2]);
+assert.deepEqual(completeCues(validCues(filled,8),narrationWords),filled);
+const corrected=narrationWords.map(w=>w.text==='computer'?{...w,text:'machine'}:w);
+assert.deepEqual(completeCues(filled,corrected)[0].items,['the machine understands']);
+assert.equal(speechCard(filled[0],corrected,1.2).description,'the machine understands.');
+assert.equal(speechCard({...filled[1],at:7},corrected).card.title,'');
+assert.equal(speechCard({...filled[1],at:2},corrected).card.title,'edit');
+assert.deepEqual(captionWords(corrected).map(w=>w.phrase),[0,0,0,1,1,1,1,1]);
+assert.deepEqual(captionWords(corrected).map(w=>w.text),corrected.map(w=>w.text));
+assert.equal(captionWords([corrected[0],corrected[5]])[1].phrase,1);
+assert.deepEqual(captionWords([{...corrected[0],phrase:8}])[0].phrase,8);
+console.log('Automatic card text, timing changes, overrides, silent gaps and subtitle phrases passed');
+
+import {sceneTrack,sceneAt} from './src/sequence.mjs';
+import {lessonCues} from './lessons.mjs';
+const directedOpts={look:'technical',intensity:3,graphics:true};
+const sceneClips=[{from:0,length:60},{from:120,length:600}];
+const sequenceInput=[
+ {...photo,at:0},{at:1,type:'tokens',title:'text',items:[]},
+ {at:7,type:'compare',title:'options',items:['red','blue']},
+ {at:12,type:'list',title:'ideas',items:['apple','pear'],layout:'presenterTop'}
+];
+const directedTrack=sceneTrack(validCues(sequenceInput,24),sceneClips,directedOpts);
+assert.equal(directedTrack.length,3);
+assert.equal(directedTrack[0].length,132);
+assert.equal(directedTrack[1].start,150);
+assert.equal(sceneAt(directedTrack,142),null);
+assert.equal(sceneAt(directedTrack,238).layout,'canvas');
+assert.equal(sceneAt(directedTrack,299).neighbour,'canvas');
+assert.equal(sceneAt(directedTrack,300).neighbour,'canvas');
+assert.equal(sceneAt(directedTrack,324).layout,'presenterTop');
+assert.equal(sceneTrack(sequenceInput,sceneClips,{...directedOpts,graphics:false}).length,1);
+assert.notEqual(sceneTrack(sequenceInput,sceneClips,{...directedOpts,intensity:1})[1].layout,'canvas');
+assert.equal(lessonCues(speech).length,0);
+const lessonWords='what language does an LLM understand it breaks down text into words and every token has an id and a list of numbers then attention and prediction the sky is blue or the sky is red'.split(' ').map((text,i)=>({text,timestamp:[i,i+.5]}));
+const localPlan=await autoEdit({words:lessonWords,duration:42,existing:[],assets:[],clips:[{from:0,length:1260}],intensity:3,look:'technical',local:true,run(){throw Error('unexpected model call')}});
+assert.equal(localPlan.fallback,false);
+assert.ok(localPlan.cues.some(c=>c.type==='choices'&&c.items.join(' ')==='blue red'));
+assert.ok(localPlan.cues.some(c=>c.type==='identifiers'));
+assert.ok(localPlan.cues.every(c=>lessonWords.some(w=>w.timestamp[0]===c.at)));
+console.log('Director cuts, transitions, layout overrides, photo priority and local lesson matching passed');
+const layoutPlan=await autoEdit({dir:'.',words:speech,duration:12,assets:[],existing:[],look:'story',intensity:2,clips:[{from:0,length:360}],
+ run:async(bin,args,{cwd},prompt)=>{
+   const schema=JSON.parse(readFileSync(cwd+'/schema.json')).properties.cues.items;
+   assert.ok(schema.required.includes('layout'));
+   assert.ok(schema.properties.layout.enum.includes('canvas'));
+   assert.ok(prompt.includes('coherent story video'));
+   writeFileSync(cwd+'/plan.json',JSON.stringify({cues:[{...sample[0],layout:'presenterTop'}]}));
+ }});
+assert.equal(layoutPlan.fallback,false);
+assert.equal(layoutPlan.cues[0].layout,'presenterTop');
+assert.equal(validCues([{...sample[0],layout:'other'}],12)[0].layout,undefined);
+console.log('Structured AI layout planning and validation passed');
+
+import {Readable} from 'node:stream';
+import {execFileSync} from 'node:child_process';
+import {resolve} from 'node:path';
+import {importMusic,musicSettings} from './music.mjs';
+import {musicGain,speechPassages} from './src/music.mjs';
+const musicTest=mkdtempSync('.cache/music-test-');
+try{
+ mkdirSync(musicTest+'/media');
+ // A one-second silent PCM file exercises the real local decoder and loop boundary.
+ const wav=Buffer.alloc(32044);
+ wav.write('RIFF');wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);
+ wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);
+ wav.writeUInt32LE(16000,24);wav.writeUInt32LE(32000,28);wav.writeUInt16LE(2,32);
+ wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(wav.length-44,40);
+ const request=bytes=>Object.assign(Readable.from([bytes]),{headers:{'content-length':bytes.length}});
+ const music=await importMusic(musicTest,request(wav),'sample.wav',4,{});
+ assert.deepEqual(music,{file:music.file,name:'sample.wav',volume:12,fade:3,duck:true});
+ const path=resolve(musicTest,'media',music.file);
+ const probe=execFileSync('./ffprobe',['-v','error','-show_entries','format=duration','-of','json',path],
+   {cwd:resolve('node_modules/@remotion/compositor-darwin-arm64')});
+ assert.ok(Number(JSON.parse(probe).format.duration)>=4);
+ await assert.rejects(importMusic(musicTest,request(Buffer.from('invalid')),'bad.mp3',4,{}),/Could not read/);
+ assert.throws(()=>musicSettings(musicTest,{file:'../'+music.file}),/missing/);
+ assert.equal(musicSettings(musicTest,{...music,volume:180}).volume,100);
+ const parts=[{from:0,length:90},{from:150,length:210}];
+ const passages=speechPassages([{timestamp:[3.5,4]},{timestamp:[6,6.4]},{timestamp:[6.5,7]}],parts);
+ assert.deepEqual(passages,[{from:4,to:5}]);
+ for(const fps of [15,30]){
+   const gain=(time,overrides={})=>musicGain({...music,...overrides},Math.round(time*fps),fps,10*fps,passages);
+   assert.equal(gain(0),0);
+   assert.equal(gain(10-1/fps),0);
+   assert.ok(gain(1)>0&&gain(1)<gain(2));
+   assert.equal(gain(3),.12);
+   assert.equal(gain(4),.12*.6);
+   assert.equal(gain(4,{duck:false}),.12);
+   assert.equal(gain(6),.12);
+   assert.equal(gain(0,{fade:0}),.12);
+   assert.equal(gain(3,{volume:0}),0);
+ }
+ writeFileSync(musicTest+'/media/video.mp4','video');
+ const key=track=>renderKey(musicTest,{opts:{music:track},clips:parts,cues:[]});
+ assert.notEqual(key(music),key(null));
+ assert.notEqual(key(music),key({...music,fade:0}));
+ const originalKey=key(music);
+ writeFileSync(path,'replacement');
+ assert.notEqual(key(music),originalKey);
+}finally{rmSync(musicTest,{recursive:true,force:true})}
+console.log('Background music import, loops, fades, speech levels and cache checks passed');

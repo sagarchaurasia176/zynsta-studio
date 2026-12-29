@@ -1,3 +1,5 @@
+import {sceneTrack,lessons} from './sequence.mjs';
+import {captionWords,speechCard,completeCues} from './speech.mjs';
 import {canvasSize} from './render-timing.mjs';
 import React from 'react';
 import {createRoot} from 'react-dom/client';
@@ -12,7 +14,7 @@ const attach=node=>{
 };
 import {imageTrack,matchPhrase,outputFrame} from './overlays.mjs';
 window.draft={
-  canvasSize,imageTrack,matchPhrase,outputFrame,
+  sceneTrack,lessons,canvasSize,imageTrack,matchPhrase,outputFrame,captionWords,speechCard,completeCues,
   show(props,start){
     frames=props.clips.reduce((s,c)=>s+c.length,0);
     const {width,height}=canvasSize(props.opts.aspect);
